@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Graph Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #08090c;
+      --panel: #11131a;
+      --panel-border: #1e2330;
+      --text: #eef2f7;
+      --muted: #8b95a5;
+      --accent: #3b82f6;
+      --green: #16a34a;
+      --purple: #9333ea;
+      --amber: #d97706;
+      --slate: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: relative;
+      z-index: 20;
+      background: rgba(13, 15, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 10px 14px 8px;
+    }
+
+    .brand {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      width: 38px;
+      height: 34px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn.active {
+      background: #1a1f2e;
+      border-color: #2c354d;
+    }
+
+    /* Canvas Area */
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      touch-action: none;
+    }
+
+    svg#edges {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .nodes-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+    }
+
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 165px;
+      cursor: grab;
+    }
+
+    .node:active {
+      cursor: grabbing;
+    }
+
+    .node-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .node.selected .node-circle {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35), 0 8px 20px rgba(0, 0, 0, 0.7);
+    }
+
+    .node-label {
+      margin-top: 5px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.25;
+      text-align: center;
+      color: var(--text);
+      background: rgba(8, 9, 12, 0.72);
+      word-break: break-word;
+    }
+
+    /* Bottom Dock */
+    .dock {
+      position: relative;
+      z-index: 20;
+      background: rgba(13, 15, 22, 0.95);
+      border-top: 1px solid var(--panel-border);
+      padding: 8px 10px 10px;
+    }
+
+    .dock-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dock-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      width: 42px;
+      height: 36px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    .dock-btn:hover {
+      background: #1a1f2e;
+      border-color: #2c354d;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .modal h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .modal input, .modal textarea {
+      width: 100%;
+      background: #0b0d12;
+      color: var(--text);
+      border: 1px solid #283044;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #2c354d;
+      background: #181d2b;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">◈ Graph Map</div>
+      <div class="toolbar">
+        <button class="icon-btn" id="btnSendBot" title="Отправить в бот">⇪</button>
+        <button class="icon-btn" id="btnSaveLocal" title="Сохранить">💾</button>
+        <button class="icon-btn" id="btnExportJson" title="Экспорт JSON">⇩</button>
+        <button class="icon-btn" id="btnAutoLayout" title="Авто-раскладка">⊞</button>
+        <button class="icon-btn" id="btnDeleteSelected" title="Удалить выбранный узел">🗑</button>
+        <button class="icon-btn" id="btnHelp" title="Подсказка">?</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <svg id="edges">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#cbd5e1" />
+          </marker>
+        </defs>
+      </svg>
+      <div class="nodes-layer" id="nodesLayer"></div>
+    </div>
+
+    <div class="dock">
+      <div class="dock-row">
+        <button class="dock-btn" data-type="person" title="Добавить профиль">👤</button>
+        <button class="dock-btn" data-type="phone" title="Добавить телефон">📞</button>
+        <button class="dock-btn" id="btnLinkMode" title="Соединить 2 узла">⌄</button>
+        <button class="dock-btn" data-type="mail" title="Добавить почту">✉️</button>
+        <button class="dock-btn" data-type="geo" title="Добавить адрес">◎</button>
+        <button class="dock-btn" data-type="doc" title="Добавить запись">☰</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3 id="modalTitle">Редактировать узел</h3>
+      <textarea id="modalInput" rows="3"></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Отмена</button>
+        <button class="btn primary" id="modalSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const TYPE_STYLES = {
+      person: { icon: "👤", color: "#2563eb" },
+      phone:  { icon: "📞", color: "#16a34a" },
+      mail:   { icon: "✉️", color: "#d97706" },
+      geo:    { icon: "◎",  color: "#9333ea" },
+      doc:    { icon: "☰",  color: "#475569" }
+    };
+
+    const STORAGE_KEY = "miniapp_graph_v1";
+
+    let state = loadState() || {
+      nodes: [
+        { id: "n1", type: "phone",  label: "+79000000000", x: 195, y: 80 },
+        { id: "n2", type: "doc",    label: "Документ 0000 000000", x: 95, y: 175 },
+        { id: "n3", type: "mail",   label: "user@example.com", x: 295, y: 175 },
+        { id: "n4", type: "person", label: "Центральный объект", x: 195, y: 225 },
+        { id: "n5", type: "doc",    label: "Дата: 01.01.2000", x: 95, y: 315 },
+        { id: "n6", type: "geo",    label: "Адрес: г. Пример, ул. Тестовая, д. 1", x: 295, y: 315 }
+      ],
+      edges: [
+        { from: "n1", to: "n4" },
+        { from: "n2", to: "n4" },
+        { from: "n3", to: "n4" },
+        { from: "n4", to: "n5" },
+        { from: "n4", to: "n6" }
+      ]
+    };
+
+    let selectedId = "n4";
+    let linkSourceId = null;
+    let linkMode = false;
+    let dragState = null;
+    let editingNodeId = null;
+
+    const canvasWrap = document.getElementById("canvasWrap");
+    const edgesSvg = document.getElementById("edges");
+    const nodesLayer = document.getElementById("nodesLayer");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalInput = document.getElementById("modalInput");
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function render() {
+      renderNodes();
+      renderEdges();
+    }
+
+    function renderNodes() {
+      nodesLayer.innerHTML = "";
+      for (const node of state.nodes) {
+        const style = TYPE_STYLES[node.type] || TYPE_STYLES.doc;
+        const el = document.createElement("div");
+        el.className = "node" + (node.id === selectedId ? " selected" : "");
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+        el.dataset.id = node.id;
+
+        const circle = document.createElement("div");
+        circle.className = "node-circle";
+        circle.style.background = style.color;
+        circle.textContent = style.icon;
+
+        const label = document.createElement("div");
+        label.className = "node-label";
+        label.textContent = node.label;
+
+        el.appendChild(circle);
+        el.appendChild(label);
+
+        el.addEventListener("pointerdown", (e) => onNodePointerDown(e, node));
+        el.addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          openEditModal(node.id);
+        });
+
+        nodesLayer.appendChild(el);
+      }
+    }
+
+    function renderEdges() {
+      const keepDefs = edgesSvg.querySelector("defs");
+      edgesSvg.innerHTML = "";
+      if (keepDefs) edgesSvg.appendChild(keepDefs);
+
+      const map = new Map(state.nodes.map(n => [n.id, n]));
+      for (const edge of state.edges) {
+        const a = map.get(edge.from);
+        const b = map.get(edge.to);
+        if (!a || !b) continue;
+
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const r = 25;
+        const x1 = a.x + (dx / dist) * r;
+        const y1 = a.y + (dy / dist) * r;
+        const x2 = b.x - (dx / dist) * (r + 4);
+        const y2 = b.y - (dy / dist) * (r + 4);
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", y2);
+        line.setAttribute("stroke", "#cbd5e1");
+        line.setAttribute("stroke-width", "1.6");
+        line.setAttribute("marker-end", "url(#arrow)");
+        edgesSvg.appendChild(line);
+      }
+    }
+
+    function onNodePointerDown(e, node) {
+      e.stopPropagation();
+      selectedId = node.id;
+
+      if (linkMode) {
+        if (!linkSourceId) {
+          linkSourceId = node.id;
+        } else if (linkSourceId !== node.id) {
+          const exists = state.edges.some(ed => ed.from === linkSourceId && ed.to === node.id);
+          if (!exists) {
+            state.edges.push({ from: linkSourceId, to: node.id });
+            saveState();
+          }
+          linkSourceId = null;
+          linkMode = false;
+          document.getElementById("btnLinkMode").classList.remove("active");
+        }
+        render();
+        return;
+      }
+
+      const rect = canvasWrap.getBoundingClientRect();
+      dragState = {
+        nodeId: node.id,
+        offsetX: e.clientX - rect.left - node.x,
+        offsetY: e.clientY - rect.top - node.y,
+        moved: false
+      };
+      renderNodes();
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragState) return;
+      const node = state.nodes.find(n => n.id === dragState.nodeId);
+      if (!node) return;
+
+      const rect = canvasWrap.getBoundingClientRect();
+      const nx = Math.max(36, Math.min(rect.width - 36, e.clientX - rect.left - dragState.offsetX));
+      const ny = Math.max(36, Math.min(rect.height - 36, e.clientY - rect.top - dragState.offsetY));
+
+      if (Math.hypot(nx - node.x, ny - node.y) > 3) {
+        dragState.moved = true;
+      }
+      node.x = nx;
+      node.y = ny;
+
+      const el = nodesLayer.querySelector(`.node[data-id="${node.id}"]`);
+      if (el) {
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+      }
+      renderEdges();
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (dragState) {
+        if (!dragState.moved) {
+          // Одиночный клик по уже выбранному узлу открывает редактирование
+        }
+        saveState();
+        dragState = null;
+      }
+    });
+
+    document.querySelectorAll(".dock-btn[data-type]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.type;
+        const rect = canvasWrap.getBoundingClientRect();
+        const anchor = state.nodes.find(n => n.id === selectedId);
+        const id = "n_" + Date.now().toString(36);
+        const newNode = {
+          id,
+          type,
+          label: `Новый (${type})`,
+          x: anchor ? Math.min(rect.width - 50, Math.max(50, anchor.x + (Math.random() * 120 - 60))) : rect.width / 2,
+          y: anchor ? Math.min(rect.height - 50, Math.max(50, anchor.y + 85)) : rect.height / 2
+        };
+        state.nodes.push(newNode);
+        if (anchor) {
+          state.edges.push({ from: anchor.id, to: newNode.id });
+        }
+        selectedId = newNode.id;
+        saveState();
+        render();
+        openEditModal(newNode.id);
+      });
+    });
+
+    document.getElementById("btnLinkMode").addEventListener("click", (e) => {
+      linkMode = !linkMode;
+      linkSourceId = selectedId || null;
+      e.currentTarget.classList.toggle("active", linkMode);
+    });
+
+    document.getElementById("btnDeleteSelected").addEventListener("click", () => {
+      if (!selectedId) return;
+      state.nodes = state.nodes.filter(n => n.id !== selectedId);
+      state.edges = state.edges.filter(ed => ed.from !== selectedId && ed.to !== selectedId);
+      selectedId = state.nodes[0]?.id || null;
+      saveState();
+      render();
+    });
+
+    document.getElementById("btnAutoLayout").addEventListener("click", () => {
+      const rect = canvasWrap.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const count = state.nodes.length;
+      state.nodes.forEach((n, idx) => {
+        const row = Math.floor(idx / 2);
+        const col = idx % 2 === 0 ? -1 : 1;
+        n.x = Math.max(60, Math.min(rect.width - 60, cx + col * 95));
+        n.y = Math.max(60, Math.min(rect.height - 60, 75 + row * 95));
+      });
+      saveState();
+      render();
+    });
+
+    document.getElementById("btnSaveLocal").addEventListener("click", () => {
+      saveState();
+      if (tg?.showPopup) {
+        tg.showPopup({ message: "Граф сохранён локально." });
+      }
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "graph.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnSendBot").addEventListener("click", () => {
+      const payload = JSON.stringify({ event: "graph_export", graph: state });
+      if (tg?.sendData) {
+        tg.sendData(payload);
+      } else {
+        console.log("Payload:", payload);
+      }
+    });
+
+    document.getElementById("btnHelp").addEventListener("click", () => {
+      alert("Перетаскивай узлы пальцем/мышью. Двойной тап — изменить текст. Кнопка ⌄ — соединить выбранный узел с другим.");
+    });
+
+    function openEditModal(nodeId) {
+      const node = state.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      editingNodeId = nodeId;
+      modalInput.value = node.label;
+      modalBackdrop.classList.add("open");
+      modalInput.focus();
+    }
+
+    document.getElementById("modalCancel").addEventListener("click", () => {
+      editingNodeId = null;
+      modalBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("modalSave").addEventListener("click", () => {
+      const node = state.nodes.find(n => n.id === editingNodeId);
+      if (node) {
+        node.label = modalInput.value.trim() || node.label;
+        saveState();
+        render();
+      }
+      editingNodeId = null;
+      modalBackdrop.classList.remove("open");
+    });
+
+    render();
+  </script>
+</body>
+    </html>
