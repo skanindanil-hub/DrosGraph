@@ -313,9 +313,9 @@
     }
 
     .photo-preview {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
+      width: 68px;
+      height: 46px;
+      border-radius: 6px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.14);
       overflow: hidden;
@@ -450,13 +450,13 @@
         <button class="dock-btn" data-type="person" title="Профиль">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" /></svg>
         </button>
-        <button class="dock-btn" id="btnAddPhoto" title="Блок с фото">
+        <button class="dock-btn" id="btnAddPhoto" title="Вставить фото">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="M21 15l-5-5L5 19" /></svg>
         </button>
         <button class="dock-btn" data-type="phone" title="Телефон">
           <svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.4 2.1L8 9.8a16 16 0 0 0 6.2 6.2l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.7.6A2 2 0 0 1 22 16.9z" /></svg>
         </button>
-        <button class="dock-btn" id="btnLinkMode" title="Соединить два блока">
+        <button class="dock-btn" id="btnLinkMode" title="Провести стрелку">
           <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
         </button>
         <button class="dock-btn" data-type="web" title="Ссылка / соцсеть">
@@ -491,7 +491,7 @@
       <div class="photo-box">
         <div class="photo-preview" id="modalPhotoPreview">📷</div>
         <div class="photo-actions">
-          <button type="button" class="btn" id="btnPickModalPhoto">Загрузить фото</button>
+          <button type="button" class="btn" id="btnPickModalPhoto">Вставить фото</button>
           <button type="button" class="btn" id="btnClearModalPhoto">Убрать</button>
         </div>
       </div>
@@ -545,18 +545,19 @@
     let selectedId = "b1";
     let linkMode = false;
     let linkSourceId = null;
+    let dragArrowToWorld = null;
     let searchQuery = "";
     let editingNodeId = null;
     let editingType = "doc";
     let editingPhoto = null;
     let filePickTarget = "new";
-    let lastEmptyTapTime = 0;
 
     const imageCache = new Map();
     const pointers = new Map();
     let dragNode = null;
     let panStart = null;
     let pinchStart = null;
+    let holdTimer = null;
     let dirty = true;
 
     function loadPrivateState() {
@@ -584,7 +585,7 @@
       return img;
     }
 
-    function compressImageFile(file, maxSize = 240, quality = 0.8) {
+    function readPhotoAsCard(file, maxW = 240, maxH = 180, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -592,15 +593,18 @@
           const img = new Image();
           img.onerror = reject;
           img.onload = () => {
-            const side = Math.min(img.width, img.height);
-            const sx = (img.width - side) / 2;
-            const sy = (img.height - side) / 2;
+            const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+            const w = Math.max(1, Math.round(img.width * ratio));
+            const h = Math.max(1, Math.round(img.height * ratio));
             const off = document.createElement("canvas");
-            off.width = maxSize;
-            off.height = maxSize;
+            off.width = w;
+            off.height = h;
             const octx = off.getContext("2d");
-            octx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
-            resolve(off.toDataURL("image/jpeg", quality));
+            octx.drawImage(img, 0, 0, w, h);
+            resolve({
+              dataUrl: off.toDataURL("image/jpeg", quality),
+              ratio: w / h
+            });
           };
           img.src = reader.result;
         };
@@ -608,18 +612,26 @@
       });
     }
 
-    function createBlockAt(wx, wy, type = "doc", photo = null, autoOpen = true) {
+    function clearHoldTimer() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    }
+
+    function createBlockAt(wx, wy, type = "doc", photoObj = null, customLabel = null, autoOpen = true) {
       const id = "b_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5);
       const node = {
         id,
         type,
-        label: NODE_TYPES[type]?.name || "Блок",
+        label: customLabel || (NODE_TYPES[type]?.name || "Блок"),
         x: wx,
         y: wy
       };
-      if (photo) {
-        node.photo = photo;
-        getCachedImage(photo);
+      if (photoObj?.dataUrl) {
+        node.photo = photoObj.dataUrl;
+        node.photoRatio = photoObj.ratio || 1.25;
+        getCachedImage(photoObj.dataUrl);
       }
       state.nodes.push(node);
       selectedId = id;
@@ -650,11 +662,28 @@
       };
     }
 
+    function getPhotoCardSize(node) {
+      const baseH = 44;
+      const ratio = Math.max(0.7, Math.min(1.8, node.photoRatio || 1.25));
+      return {
+        w: Math.round(baseH * ratio),
+        h: baseH
+      };
+    }
+
     function findNodeAtWorld(wx, wy) {
-      const r = 26;
       for (let i = state.nodes.length - 1; i >= 0; i--) {
         const n = state.nodes[i];
-        if (Math.hypot(wx - n.x, wy - n.y) <= r) return n;
+        if (n.photo) {
+          const { w, h } = getPhotoCardSize(n);
+          if (Math.abs(wx - n.x) <= w / 2 + 5 && Math.abs(wy - n.y) <= h / 2 + 5) {
+            return n;
+          }
+        } else {
+          if (Math.hypot(wx - n.x, wy - n.y) <= 26) {
+            return n;
+          }
+        }
       }
       return null;
     }
@@ -674,12 +703,51 @@
 
     function updateStatus() {
       if (linkMode) {
-        statusPill.textContent = linkSourceId ? "Выбери 2-й блок" : "Выбери 1-й блок";
+        statusPill.textContent = linkSourceId ? "Тапни или веди стрелку" : "Выбери блок-источник";
         statusPill.classList.add("link-active");
       } else {
         statusPill.textContent = `Блоков: ${state.nodes.length} · Связей: ${state.edges.length}`;
         statusPill.classList.remove("link-active");
       }
+    }
+
+    function drawArrowCurve(x1, y1, x2, y2, curveSign = 1, color = "rgba(148, 163, 184, 0.72)") {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dist;
+      const ny = dx / dist;
+      const curve = Math.min(44, dist * 0.2) * curveSign;
+      const cx = (x1 + x2) / 2 + nx * curve;
+      const cy = (y1 + y2) / 2 + ny * curve;
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+
+      const angle = Math.atan2(y2 - cy, x2 - cx);
+      const headLen = 8;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawRoundRect(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
     }
 
     function draw() {
@@ -721,68 +789,70 @@
         const x2 = b.x - (dx / dist) * r;
         const y2 = b.y - (dy / dist) * r;
 
-        const nx = -dy / dist;
-        const ny = dx / dist;
-        const bendSign = idx % 2 === 0 ? 1 : -1;
-        const curve = Math.min(44, dist * 0.2) * bendSign;
-        const cx = (x1 + x2) / 2 + nx * curve;
-        const cy = (y1 + y2) / 2 + ny * curve;
-
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.68)";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.quadraticCurveTo(cx, cy, x2, y2);
-        ctx.stroke();
-
-        const angle = Math.atan2(y2 - cy, x2 - cx);
-        const headLen = 8;
-        ctx.fillStyle = "rgba(226, 232, 240, 0.9)";
-        ctx.beginPath();
-        ctx.moveTo(x2, y2);
-        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
-        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
-        ctx.closePath();
-        ctx.fill();
+        drawArrowCurve(x1, y1, x2, y2, idx % 2 === 0 ? 1 : -1, "rgba(148, 163, 184, 0.72)");
       });
+
+      if (linkMode && linkSourceId && dragArrowToWorld) {
+        const src = nodeMap.get(linkSourceId);
+        if (src) {
+          drawArrowCurve(src.x, src.y, dragArrowToWorld.x, dragArrowToWorld.y, 1, "#ef4444");
+        }
+      }
 
       for (const node of state.nodes) {
         const meta = NODE_TYPES[node.type] || NODE_TYPES.doc;
         const matched = q && node.label.toLowerCase().includes(q);
         const dimmed = q && !matched;
-        const radius = node.photo ? 24 : 21;
 
         ctx.globalAlpha = dimmed ? 0.25 : 1;
 
-        if (node.id === selectedId || (linkMode && node.id === linkSourceId)) {
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, radius + 4.5, 0, Math.PI * 2);
-          ctx.strokeStyle = node.id === linkSourceId ? "#ef4444" : "#ffffff";
-          ctx.lineWidth = 2.4;
-          ctx.stroke();
-        } else if (matched) {
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, radius + 4.5, 0, Math.PI * 2);
-          ctx.strokeStyle = "#22c55e";
-          ctx.lineWidth = 2.4;
-          ctx.stroke();
-        }
-
         const img = node.photo ? getCachedImage(node.photo) : null;
+        let labelOffsetY = 26;
+
         if (img && img.complete && img.naturalWidth > 0) {
+          const card = getPhotoCardSize(node);
+          const rx = node.x - card.w / 2;
+          const ry = node.y - card.h / 2;
+          labelOffsetY = card.h / 2 + 5;
+
+          if (node.id === selectedId || (linkMode && node.id === linkSourceId)) {
+            drawRoundRect(rx - 3.5, ry - 3.5, card.w + 7, card.h + 7, 8);
+            ctx.strokeStyle = node.id === linkSourceId ? "#ef4444" : "#ffffff";
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          } else if (matched) {
+            drawRoundRect(rx - 3.5, ry - 3.5, card.w + 7, card.h + 7, 8);
+            ctx.strokeStyle = "#22c55e";
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+
           ctx.save();
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+          drawRoundRect(rx, ry, card.w, card.h, 6);
           ctx.clip();
-          ctx.drawImage(img, node.x - radius, node.y - radius, radius * 2, radius * 2);
+          ctx.drawImage(img, rx, ry, card.w, card.h);
           ctx.restore();
 
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-          ctx.lineWidth = 1.5;
+          drawRoundRect(rx, ry, card.w, card.h, 6);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+          ctx.lineWidth = 1.2;
           ctx.stroke();
         } else {
+          const radius = 21;
+          if (node.id === selectedId || (linkMode && node.id === linkSourceId)) {
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, radius + 4.5, 0, Math.PI * 2);
+            ctx.strokeStyle = node.id === linkSourceId ? "#ef4444" : "#ffffff";
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+          } else if (matched) {
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, radius + 4.5, 0, Math.PI * 2);
+            ctx.strokeStyle = "#22c55e";
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+          }
+
           ctx.beginPath();
           ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
           ctx.fillStyle = meta.color;
@@ -796,7 +866,7 @@
 
         ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
         const textW = Math.min(164, ctx.measureText(node.label).width + 12);
-        const boxY = node.y + radius + 5;
+        const boxY = node.y + labelOffsetY;
 
         ctx.fillStyle = "rgba(9, 12, 18, 0.85)";
         ctx.fillRect(node.x - textW / 2, boxY, textW, 18);
@@ -815,6 +885,7 @@
     }
 
     stage.addEventListener("pointerdown", (e) => {
+      clearHoldTimer();
       const rect = stage.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
@@ -823,6 +894,7 @@
       if (pointers.size === 2) {
         dragNode = null;
         panStart = null;
+        dragArrowToWorld = null;
         const pts = Array.from(pointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
         const midX = (pts[0].x + pts[1].x) / 2;
@@ -839,6 +911,7 @@
           if (!linkSourceId) {
             linkSourceId = hit.id;
             selectedId = hit.id;
+            dragArrowToWorld = { x: world.x, y: world.y };
             updateStatus();
             requestDraw();
             return;
@@ -850,6 +923,7 @@
               savePrivateState();
             }
             linkSourceId = null;
+            dragArrowToWorld = null;
             linkMode = false;
             document.getElementById("btnLinkMode").classList.remove("active");
             updateStatus();
@@ -869,7 +943,21 @@
         };
         requestDraw();
       } else {
+        if (linkMode && linkSourceId) {
+          dragArrowToWorld = { x: world.x, y: world.y };
+          requestDraw();
+          return;
+        }
+
         panStart = { sx, sy, ox: view.x, oy: view.y, moved: false, wx: world.x, wy: world.y };
+        holdTimer = setTimeout(() => {
+          if (panStart && !panStart.moved && pointers.size === 1) {
+            const targetWx = panStart.wx;
+            const targetWy = panStart.wy;
+            panStart = null;
+            createBlockAt(targetWx, targetWy, "doc", null, null, true);
+          }
+        }, 450);
       }
     });
 
@@ -881,6 +969,7 @@
       pointers.set(e.pointerId, { x: sx, y: sy });
 
       if (pointers.size === 2 && pinchStart) {
+        clearHoldTimer();
         const pts = Array.from(pointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
         const midX = (pts[0].x + pts[1].x) / 2;
@@ -891,6 +980,12 @@
         view.y += midY - pinchStart.midY;
         pinchStart.midX = midX;
         pinchStart.midY = midY;
+        requestDraw();
+        return;
+      }
+
+      if (linkMode && linkSourceId) {
+        dragArrowToWorld = screenToWorld(sx, sy);
         requestDraw();
         return;
       }
@@ -911,7 +1006,10 @@
       if (panStart) {
         const dx = sx - panStart.sx;
         const dy = sy - panStart.sy;
-        if (Math.hypot(dx, dy) > 5) panStart.moved = true;
+        if (Math.hypot(dx, dy) > 6) {
+          panStart.moved = true;
+          clearHoldTimer();
+        }
         view.x = panStart.ox + dx;
         view.y = panStart.oy + dy;
         requestDraw();
@@ -919,8 +1017,33 @@
     });
 
     function endPointer(e) {
+      clearHoldTimer();
+      const rect = stage.getBoundingClientRect();
+      const sx = (e.clientX ?? 0) - rect.left;
+      const sy = (e.clientY ?? 0) - rect.top;
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinchStart = null;
+
+      if (linkMode && linkSourceId) {
+        const world = screenToWorld(sx, sy);
+        const dropTarget = findNodeAtWorld(world.x, world.y);
+        if (dropTarget && dropTarget.id !== linkSourceId) {
+          const exists = state.edges.some(ed => ed.from === linkSourceId && ed.to === dropTarget.id);
+          if (!exists) {
+            state.edges.push({ from: linkSourceId, to: dropTarget.id });
+            savePrivateState();
+          }
+          linkSourceId = null;
+          dragArrowToWorld = null;
+          linkMode = false;
+          document.getElementById("btnLinkMode").classList.remove("active");
+          updateStatus();
+          requestDraw();
+          return;
+        }
+        dragArrowToWorld = null;
+        requestDraw();
+      }
 
       if (dragNode) {
         if (!dragNode.moved && dragNode.wasSelected && !linkMode) {
@@ -930,18 +1053,7 @@
         dragNode = null;
       }
 
-      if (panStart) {
-        if (!panStart.moved && !linkMode) {
-          const now = Date.now();
-          if (now - lastEmptyTapTime < 320) {
-            createBlockAt(panStart.wx, panStart.wy, "doc", null, true);
-            lastEmptyTapTime = 0;
-          } else {
-            lastEmptyTapTime = now;
-          }
-        }
-        panStart = null;
-      }
+      panStart = null;
     }
 
     stage.addEventListener("pointerup", endPointer);
@@ -951,11 +1063,7 @@
       const rect = stage.getBoundingClientRect();
       const world = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
       const hit = findNodeAtWorld(world.x, world.y);
-      if (hit) {
-        openEditModal(hit.id);
-      } else {
-        createBlockAt(world.x, world.y, "doc", null, true);
-      }
+      if (hit) openEditModal(hit.id);
     });
 
     stage.addEventListener("wheel", (e) => {
@@ -982,9 +1090,14 @@
 
     document.getElementById("btnQuickBlock").addEventListener("click", () => {
       const center = screenToWorld((stage.clientWidth || 390) / 2, (stage.clientHeight || 500) / 2);
-      const jitterX = (Math.random() * 90 - 45);
-      const jitterY = (Math.random() * 90 - 45);
-      createBlockAt(center.x + jitterX, center.y + jitterY, "doc", null, true);
+      createBlockAt(
+        center.x + (Math.random() * 80 - 40),
+        center.y + (Math.random() * 80 - 40),
+        "doc",
+        null,
+        null,
+        true
+      );
     });
 
     document.querySelectorAll(".dock-btn[data-type]").forEach(btn => {
@@ -992,9 +1105,10 @@
         const type = btn.dataset.type;
         const center = screenToWorld((stage.clientWidth || 390) / 2, (stage.clientHeight || 500) / 2);
         createBlockAt(
-          center.x + (Math.random() * 90 - 45),
-          center.y + (Math.random() * 90 - 45),
+          center.x + (Math.random() * 80 - 40),
+          center.y + (Math.random() * 80 - 40),
           type,
+          null,
           null,
           true
         );
@@ -1022,24 +1136,31 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const dataUrl = await compressImageFile(file, 240, 0.8);
+        const cardObj = await readPhotoAsCard(file, 240, 180, 0.82);
         if (filePickTarget === "modal") {
-          editingPhoto = dataUrl;
+          editingPhoto = cardObj.dataUrl;
+          editingPhotoRatio = cardObj.ratio;
+          if (!modalInput.value.trim() || modalInput.value === "Фото") {
+            modalInput.value = file.name;
+          }
           renderModalPhotoPreview();
         } else {
           const center = screenToWorld((stage.clientWidth || 390) / 2, (stage.clientHeight || 500) / 2);
           createBlockAt(
-            center.x + (Math.random() * 90 - 45),
-            center.y + (Math.random() * 90 - 45),
+            center.x + (Math.random() * 80 - 40),
+            center.y + (Math.random() * 80 - 40),
             "photo",
-            dataUrl,
-            true
+            cardObj,
+            file.name || "Фото",
+            false
           );
         }
       } catch {
-        if (tg?.showPopup) tg.showPopup({ message: "Не удалось загрузить фото." });
+        if (tg?.showPopup) tg.showPopup({ message: "Не удалось вставить фото." });
       }
     });
+
+    let editingPhotoRatio = 1.25;
 
     function renderModalPhotoPreview() {
       if (editingPhoto) {
@@ -1052,6 +1173,7 @@
     document.getElementById("btnLinkMode").addEventListener("click", (e) => {
       linkMode = !linkMode;
       linkSourceId = null;
+      dragArrowToWorld = null;
       e.currentTarget.classList.toggle("active", linkMode);
       updateStatus();
       requestDraw();
@@ -1101,7 +1223,7 @@
     });
 
     document.getElementById("btnHelp").addEventListener("click", () => {
-      alert("Двойной тап по пустому месту или кнопка «+» — новый блок. Кнопка «⌄» — соединить два блока. Два пальца — масштаб.");
+      alert("Зажми палец на пустом экране — создастся блок. Стрелки сами не ставятся: веди их сам в режиме «⌄». Фото вставляется карточкой с подписью.");
     });
 
     searchInput.addEventListener("input", (e) => {
@@ -1122,6 +1244,7 @@
       editingNodeId = nodeId;
       editingType = node.type || "doc";
       editingPhoto = node.photo || null;
+      editingPhotoRatio = node.photoRatio || 1.25;
       modalInput.value = node.label;
       renderModalPhotoPreview();
       document.querySelectorAll(".type-chip").forEach(c => c.classList.toggle("active", c.dataset.t === editingType));
@@ -1141,9 +1264,11 @@
         node.type = editingType;
         if (editingPhoto) {
           node.photo = editingPhoto;
+          node.photoRatio = editingPhotoRatio;
           getCachedImage(editingPhoto);
         } else {
           delete node.photo;
+          delete node.photoRatio;
         }
         savePrivateState();
         requestDraw();
