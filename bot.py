@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import re
@@ -13,17 +14,10 @@ from aiogram.types import (
     Message,
     WebAppInfo,
 )
-from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
-from aiohttp import web
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9283608461:AAGOmn1PhWztP6QYSzn1K5RVDGVJLFxseMw")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "9106921316"))
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://skanindanll-hub.github.io/DrosGraph/")
-
-WEBHOOK_BASE_URL = os.getenv("RENDER_EXTERNAL_URL") or os.getenv("WEBHOOK_URL", "")
-WEBHOOK_PATH = "/webhook"
-HOST = "0.0.0.0"
-PORT = int(os.getenv("PORT", "10000"))
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -260,33 +254,10 @@ async def handle_pasted_json_text(message: Message) -> None:
     await send_graph_file(message, message.text)
 
 
-async def on_startup(app: web.Application) -> None:
-    if WEBHOOK_BASE_URL:
-        webhook_url = f"{WEBHOOK_BASE_URL.rstrip('/')}{WEBHOOK_PATH}"
-        await bot.set_webhook(webhook_url, drop_pending_updates=True)
-
-
-async def on_shutdown(app: web.Application) -> None:
-    await bot.session.close()
-
-
-async def healthcheck(request: web.Request) -> web.Response:
-    return web.Response(text="OK")
-
-
-def main() -> None:
-    app = web.Application()
-    app.router.add_get("/", healthcheck)
-    app.router.add_get("/health", healthcheck)
-
-    SimpleRequestHandler(dispatcher=dp, bot=bot).register(app, path=WEBHOOK_PATH)
-    setup_application(app, dp, bot=bot)
-
-    app.on_startup.append(on_startup)
-    app.on_shutdown.append(on_shutdown)
-
-    web.run_app(app, host=HOST, port=PORT)
+async def main() -> None:
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
