@@ -2,13 +2,14 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DrosGraph</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: #07090d;
-      --panel: rgba(14, 17, 26, 0.95);
+      --panel: rgba(14, 17, 26, 0.96);
       --panel-solid: #111622;
       --border: rgba(255, 255, 255, 0.09);
       --text: #f1f5f9;
@@ -45,16 +46,16 @@
 
     .topbar {
       z-index: 20;
-      background: linear-gradient(180deg, rgba(22, 16, 36, 0.96), rgba(13, 16, 24, 0.96));
-      border-bottom: 1px solid rgba(168, 85, 247, 0.2);
-      padding: 9px 12px 8px;
+      background: linear-gradient(180deg, rgba(24, 16, 40, 0.97), rgba(13, 16, 24, 0.97));
+      border-bottom: 1px solid rgba(168, 85, 247, 0.22);
+      padding: 8px 12px 7px;
     }
 
     .brand-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
       gap: 8px;
     }
 
@@ -72,25 +73,68 @@
       height: 26px;
       border-radius: 8px;
       object-fit: cover;
-      border: 1px solid rgba(192, 132, 252, 0.5);
+      border: 1px solid rgba(192, 132, 252, 0.55);
       box-shadow: 0 0 14px rgba(147, 51, 234, 0.45);
       flex-shrink: 0;
     }
 
     .status-pill {
       font-size: 11px;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
+      color: #d8b4fe;
+      background: rgba(147, 51, 234, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.35);
       padding: 3px 8px;
       border-radius: 999px;
       white-space: nowrap;
     }
 
     .status-pill.link-active {
-      color: #e9d5ff;
-      border-color: rgba(168, 85, 247, 0.6);
-      background: var(--accent-soft);
+      color: #fff;
+      border-color: #c084fc;
+      background: rgba(147, 51, 234, 0.35);
+    }
+
+    .pages-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .page-btn {
+      height: 27px;
+      min-width: 29px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .page-btn:active {
+      background: rgba(168, 85, 247, 0.24);
+    }
+
+    .page-indicator {
+      flex: 1;
+      height: 27px;
+      border-radius: 8px;
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      background: rgba(17, 22, 34, 0.9);
+      color: #f3e8ff;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .toolbar {
@@ -100,7 +144,7 @@
 
     .icon-btn {
       flex: 1;
-      height: 33px;
+      height: 32px;
       border-radius: 9px;
       border: 1px solid rgba(255, 255, 255, 0.06);
       background: rgba(255, 255, 255, 0.03);
@@ -112,8 +156,8 @@
     }
 
     .icon-btn:active {
-      background: rgba(168, 85, 247, 0.18);
-      border-color: rgba(168, 85, 247, 0.35);
+      background: rgba(168, 85, 247, 0.2);
+      border-color: rgba(168, 85, 247, 0.4);
     }
 
     .icon-btn.danger:active {
@@ -127,7 +171,7 @@
       align-items: center;
       gap: 6px;
       padding: 6px 12px;
-      background: rgba(9, 12, 18, 0.94);
+      background: rgba(9, 12, 18, 0.95);
       border-bottom: 1px solid var(--border);
     }
 
@@ -170,7 +214,7 @@
     }
 
     .mini-btn:active {
-      background: rgba(168, 85, 247, 0.18);
+      background: rgba(168, 85, 247, 0.2);
     }
 
     .stage {
@@ -273,7 +317,7 @@
       width: 100%;
       max-width: 360px;
       background: var(--panel-solid);
-      border: 1px solid rgba(168, 85, 247, 0.24);
+      border: 1px solid rgba(168, 85, 247, 0.28);
       border-radius: 14px;
       padding: 15px;
     }
@@ -343,7 +387,7 @@
       flex-wrap: wrap;
     }
 
-    .modal textarea {
+    .modal textarea, .modal input[type="text"] {
       width: 100%;
       background: #090c12;
       color: var(--text);
@@ -382,6 +426,7 @@
 </head>
 <body>
   <input type="file" id="fileInput" accept="image/*" hidden />
+  <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
 
   <div class="app">
     <div class="topbar">
@@ -390,18 +435,33 @@
           <img class="brand-avatar" src="5894.jpg" alt="DrosGraph" />
           <span>DrosGraph</span>
         </div>
-        <div class="status-pill" id="statusPill">Блоков: 0 · Связей: 0</div>
+        <div class="status-pill" id="statusPill">Сохранено · Блоков: 1</div>
+      </div>
+
+      <div class="pages-bar">
+        <button class="page-btn" id="btnPrevPage" title="Предыдущая страница">‹</button>
+        <div class="page-indicator" id="pageIndicator" title="Нажми, чтобы переименовать страницу">Стр 1/1 · Основная</div>
+        <button class="page-btn" id="btnNextPage" title="Следующая страница">›</button>
+        <button class="page-btn" id="btnNewPage" title="Новая страница">+ Стр</button>
+        <button class="page-btn" id="btnDelPage" title="Удалить текущую страницу">×</button>
       </div>
 
       <div class="toolbar">
-        <button class="icon-btn" id="btnSendBot" title="Отправить в бот">
+        <button class="icon-btn" id="btnSendBot" title="Отправить граф в бот">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 19V5M5 12l7-7 7 7" />
           </svg>
         </button>
-        <button class="icon-btn" id="btnExportJson" title="Экспорт JSON">
+        <button class="icon-btn" id="btnExportJson" title="Выгрузить граф файлом в бот">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 5v14M19 12l-7 7-7-7" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnImportJson" title="Импорт графа JSON">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
         </button>
         <button class="icon-btn" id="btnAutoLayout" title="Разобрать снизу вверх">
@@ -435,7 +495,7 @@
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-4.3-4.3" />
         </svg>
-        <input type="text" id="searchInput" placeholder="Поиск по блокам..." />
+        <input type="text" id="searchInput" placeholder="Поиск по блокам на странице..." />
       </div>
       <button class="mini-btn" id="btnZoomOut">−</button>
       <button class="mini-btn" id="btnZoomReset">100%</button>
@@ -509,6 +569,17 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="pageModalBackdrop">
+    <div class="modal">
+      <h3>Название страницы</h3>
+      <input type="text" id="pageNameInput" placeholder="Например: Цель 1 или Ветка..." />
+      <div class="modal-actions">
+        <button class="btn" id="pageModalCancel">Отмена</button>
+        <button class="btn primary" id="pageModalSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -520,37 +591,97 @@
     }
 
     const NODE_TYPES = {
-      doc:    { name: "Запись",   color: "#475569", glyph: "📄" },
-      person: { name: "Профиль",  color: "#2563eb", glyph: "👤" },
-      photo:  { name: "Фото",     color: "#9333ea", glyph: "📷" },
-      phone:  { name: "Телефон",  color: "#16a34a", glyph: "📞" },
-      mail:   { name: "Почта",    color: "#d97706", glyph: "✉️" },
-      geo:    { name: "Адрес",    color: "#9333ea", glyph: "📍" },
-      web:    { name: "Ссылка",   color: "#0284c7", glyph: "🌐" }
+      doc:    { name: "Запись",   tag: "DOC",    color: "#475569", border: "#94a3b8", glyph: "📄" },
+      person: { name: "Профиль",  tag: "USER",   color: "#2563eb", border: "#60a5fa", glyph: "👤" },
+      photo:  { name: "Фото",     tag: "PHOTO",  color: "#9333ea", border: "#c084fc", glyph: "📷" },
+      phone:  { name: "Телефон",  tag: "PHONE",  color: "#16a34a", border: "#4ade80", glyph: "📞" },
+      mail:   { name: "Почта",    tag: "MAIL",   color: "#d97706", border: "#fbbf24", glyph: "✉️" },
+      geo:    { name: "Адрес",    tag: "GEO",    color: "#7e22ce", border: "#e879f9", glyph: "📍" },
+      web:    { name: "Ссылка",   tag: "WEB",    color: "#0284c7", border: "#38bdf8", glyph: "🌐" }
     };
 
-    const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : "guest";
-    const SESSION_KEY = `drosgraph_obsidian_blocks_${tgUserId}`;
+    const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : "local_user";
+    const DEVICE_STORAGE_KEY = `drosgraph_device_v3_${tgUserId}`;
 
-    let state = loadPrivateState() || {
-      nodes: [
-        { id: "b1", type: "doc", label: "Старт", x: 195, y: 310 }
-      ],
-      edges: []
-    };
+    function sanitizeText(val, fallback = "Блок") {
+      if (typeof val !== "string") return fallback;
+      const cleaned = val.replace(/\uFFFD/g, "").trim();
+      return cleaned || fallback;
+    }
+
+    function createDefaultPage(index = 1, title = "Основная") {
+      return {
+        id: "p_" + Date.now().toString(36) + "_" + index,
+        title,
+        view: { x: 0, y: 0, scale: 1 },
+        selectedId: "b1",
+        nodes: [
+          { id: "b1", type: "doc", label: "Старт", x: 195, y: 310 }
+        ],
+        edges: []
+      };
+    }
+
+    function loadDeviceStore() {
+      try {
+        const raw = localStorage.getItem(DEVICE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+            parsed.pages.forEach((p, idx) => {
+              p.title = sanitizeText(p.title, `Страница ${idx + 1}`);
+              p.nodes = Array.isArray(p.nodes) ? p.nodes.map(n => ({
+                ...n,
+                label: sanitizeText(n.label, NODE_TYPES[n.type]?.name || "Блок")
+              })) : [];
+              p.edges = Array.isArray(p.edges) ? p.edges : [];
+            });
+            return {
+              currentIndex: Math.max(0, Math.min(parsed.pages.length - 1, parsed.currentIndex || 0)),
+              pages: parsed.pages
+            };
+          }
+        }
+      } catch {}
+      return {
+        currentIndex: 0,
+        pages: [createDefaultPage(1, "Основная")]
+      };
+    }
+
+    let store = loadDeviceStore();
+
+    function getCurrentPage() {
+      return store.pages[store.currentIndex] || store.pages[0];
+    }
+
+    function saveDeviceStore() {
+      try {
+        const page = getCurrentPage();
+        if (page) {
+          page.view = { ...view };
+          page.selectedId = selectedId;
+        }
+        localStorage.setItem(DEVICE_STORAGE_KEY, JSON.stringify(store));
+      } catch {}
+    }
 
     const stage = document.getElementById("stage");
     const canvas = document.getElementById("graphCanvas");
     const ctx = canvas.getContext("2d");
     const statusPill = document.getElementById("statusPill");
+    const pageIndicator = document.getElementById("pageIndicator");
     const searchInput = document.getElementById("searchInput");
     const fileInput = document.getElementById("fileInput");
+    const jsonFileInput = document.getElementById("jsonFileInput");
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalInput = document.getElementById("modalInput");
     const modalPhotoPreview = document.getElementById("modalPhotoPreview");
+    const pageModalBackdrop = document.getElementById("pageModalBackdrop");
+    const pageNameInput = document.getElementById("pageNameInput");
 
-    let view = { x: 0, y: 0, scale: 1 };
-    let selectedId = "b1";
+    let view = { ...(getCurrentPage().view || { x: 0, y: 0, scale: 1 }) };
+    let selectedId = getCurrentPage().selectedId || (getCurrentPage().nodes[0]?.id ?? null);
     let linkMode = false;
     let linkSourceId = null;
     let dragArrowToWorld = null;
@@ -569,21 +700,6 @@
     let holdTimer = null;
     let dirty = true;
 
-    function loadPrivateState() {
-      try {
-        const raw = sessionStorage.getItem(SESSION_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function savePrivateState() {
-      try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(state));
-      } catch {}
-    }
-
     function getCachedImage(dataUrl) {
       if (!dataUrl) return null;
       if (imageCache.has(dataUrl)) return imageCache.get(dataUrl);
@@ -593,6 +709,15 @@
       imageCache.set(dataUrl, img);
       return img;
     }
+
+    function hydratePageImages(page) {
+      if (!page?.nodes) return;
+      page.nodes.forEach(n => {
+        if (n.photo) getCachedImage(n.photo);
+      });
+    }
+
+    hydratePageImages(getCurrentPage());
 
     function readPhotoAsCard(file, maxW = 480, maxH = 360, quality = 0.85) {
       return new Promise((resolve, reject) => {
@@ -629,11 +754,12 @@
     }
 
     function getUpwardSpawnPos() {
-      const anchor = state.nodes.find(n => n.id === selectedId);
+      const page = getCurrentPage();
+      const anchor = page.nodes.find(n => n.id === selectedId);
       if (anchor) {
         return {
           x: anchor.x + (Math.random() * 90 - 45),
-          y: anchor.y - 105
+          y: anchor.y - 108
         };
       }
       const bottomPart = screenToWorld((stage.clientWidth || 390) / 2, (stage.clientHeight || 500) * 0.72);
@@ -644,26 +770,43 @@
     }
 
     function createBlockAt(wx, wy, type = "doc", photoObj = null, customLabel = null, autoOpen = true) {
+      const page = getCurrentPage();
       const id = "b_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5);
       const node = {
         id,
         type,
-        label: customLabel || (NODE_TYPES[type]?.name || "Блок"),
-        x: wx,
-        y: wy
+        label: sanitizeText(customLabel, NODE_TYPES[type]?.name || "Блок"),
+        x: Math.round(wx),
+        y: Math.round(wy)
       };
       if (photoObj?.dataUrl) {
         node.photo = photoObj.dataUrl;
         node.photoRatio = photoObj.ratio || 1.25;
         getCachedImage(photoObj.dataUrl);
       }
-      state.nodes.push(node);
+      page.nodes.push(node);
       selectedId = id;
-      savePrivateState();
+      saveDeviceStore();
       updateStatus();
       requestDraw();
       if (autoOpen) openEditModal(id);
       return node;
+    }
+
+    function switchToPage(nextIndex) {
+      if (nextIndex < 0 || nextIndex >= store.pages.length) return;
+      saveDeviceStore();
+      store.currentIndex = nextIndex;
+      const page = getCurrentPage();
+      view = { ...(page.view || { x: 0, y: 0, scale: 1 }) };
+      selectedId = page.selectedId || (page.nodes[0]?.id ?? null);
+      linkSourceId = null;
+      dragArrowToWorld = null;
+      hydratePageImages(page);
+      document.getElementById("btnZoomReset").textContent = `${Math.round((view.scale || 1) * 100)}%`;
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
     }
 
     function requestDraw() {
@@ -701,18 +844,19 @@
       const uy = dy / dist;
       if (node.photo) {
         const { w, h } = getPhotoCardSize(node);
-        const hw = w / 2 + 2;
-        const hh = h / 2 + 2;
+        const hw = w / 2 + 3;
+        const hh = h / 2 + 3;
         const tx = Math.abs(ux) > 1e-4 ? hw / Math.abs(ux) : Infinity;
         const ty = Math.abs(uy) > 1e-4 ? hh / Math.abs(uy) : Infinity;
         return Math.min(tx, ty);
       }
-      return 24;
+      return 25;
     }
 
     function findNodeAtWorld(wx, wy) {
-      for (let i = state.nodes.length - 1; i >= 0; i--) {
-        const n = state.nodes[i];
+      const nodes = getCurrentPage().nodes;
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
         if (n.photo) {
           const { w, h } = getPhotoCardSize(n);
           if (Math.abs(wx - n.x) <= w / 2 + 6 && Math.abs(wy - n.y) <= h / 2 + 6) {
@@ -737,20 +881,23 @@
       view.x = ax - before.x * view.scale;
       view.y = ay - before.y * view.scale;
       document.getElementById("btnZoomReset").textContent = `${Math.round(view.scale * 100)}%`;
+      saveDeviceStore();
       requestDraw();
     }
 
     function updateStatus() {
+      const page = getCurrentPage();
+      pageIndicator.textContent = `Стр ${store.currentIndex + 1}/${store.pages.length} · ${page.title || "Страница"}`;
       if (linkMode) {
         statusPill.textContent = linkSourceId ? "Тапни или веди стрелку" : "Выбери блок-источник";
         statusPill.classList.add("link-active");
       } else {
-        statusPill.textContent = `Блоков: ${state.nodes.length} · Связей: ${state.edges.length}`;
+        statusPill.textContent = `На устройстве · ${page.nodes.length} бл / ${page.edges.length} св`;
         statusPill.classList.remove("link-active");
       }
     }
 
-    function drawArrowCurve(x1, y1, x2, y2, curveSign = 1, color = "rgba(192, 132, 252, 0.72)") {
+    function drawArrowCurve(x1, y1, x2, y2, curveSign = 1, color = "rgba(192, 132, 252, 0.78)") {
       const dx = x2 - x1;
       const dy = y2 - y1;
       const dist = Math.hypot(dx, dy) || 1;
@@ -761,14 +908,14 @@
       const cy = (y1 + y2) / 2 + ny * curve;
 
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.65;
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.quadraticCurveTo(cx, cy, x2, y2);
       ctx.stroke();
 
       const angle = Math.atan2(y2 - cy, x2 - cx);
-      const headLen = 8;
+      const headLen = 8.5;
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.moveTo(x2, y2);
@@ -791,6 +938,7 @@
 
     function draw() {
       dirty = false;
+      const page = getCurrentPage();
       const w = stage.clientWidth;
       const h = stage.clientHeight;
       ctx.clearRect(0, 0, w, h);
@@ -811,10 +959,10 @@
       ctx.translate(view.x, view.y);
       ctx.scale(view.scale, view.scale);
 
-      const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+      const nodeMap = new Map(page.nodes.map(n => [n.id, n]));
       const q = searchQuery.trim().toLowerCase();
 
-      state.edges.forEach((edge, idx) => {
+      page.edges.forEach((edge, idx) => {
         const a = nodeMap.get(edge.from);
         const b = nodeMap.get(edge.to);
         if (!a || !b) return;
@@ -829,20 +977,21 @@
         const x2 = b.x - (dx / dist) * offB;
         const y2 = b.y - (dy / dist) * offB;
 
-        drawArrowCurve(x1, y1, x2, y2, idx % 2 === 0 ? 1 : -1, "rgba(192, 132, 252, 0.75)");
+        drawArrowCurve(x1, y1, x2, y2, idx % 2 === 0 ? 1 : -1, "rgba(192, 132, 252, 0.78)");
       });
 
       if (linkMode && linkSourceId && dragArrowToWorld) {
         const src = nodeMap.get(linkSourceId);
         if (src) {
-          drawArrowCurve(src.x, src.y, dragArrowToWorld.x, dragArrowToWorld.y, 1, "#c084fc");
+          drawArrowCurve(src.x, src.y, dragArrowToWorld.x, dragArrowToWorld.y, 1, "#e879f9");
         }
       }
 
-      for (const node of state.nodes) {
+      for (const node of page.nodes) {
         const meta = NODE_TYPES[node.type] || NODE_TYPES.doc;
         const matched = q && node.label.toLowerCase().includes(q);
         const dimmed = q && !matched;
+        const isSelected = node.id === selectedId || (linkMode && node.id === linkSourceId);
 
         ctx.globalAlpha = dimmed ? 0.25 : 1;
 
@@ -855,14 +1004,9 @@
           const ry = node.y - card.h / 2;
           labelOffsetY = card.h / 2 + 6;
 
-          if (node.id === selectedId || (linkMode && node.id === linkSourceId)) {
-            drawRoundRect(rx - 4, ry - 4, card.w + 8, card.h + 8, 10);
-            ctx.strokeStyle = node.id === linkSourceId ? "#c084fc" : "#ffffff";
-            ctx.lineWidth = 2.4;
-            ctx.stroke();
-          } else if (matched) {
-            drawRoundRect(rx - 4, ry - 4, card.w + 8, card.h + 8, 10);
-            ctx.strokeStyle = "#22c55e";
+          if (isSelected || matched) {
+            drawRoundRect(rx - 4.5, ry - 4.5, card.w + 9, card.h + 9, 11);
+            ctx.strokeStyle = matched ? "#22c55e" : (node.id === linkSourceId ? "#e879f9" : "#ffffff");
             ctx.lineWidth = 2.4;
             ctx.stroke();
           }
@@ -874,21 +1018,15 @@
           ctx.restore();
 
           drawRoundRect(rx, ry, card.w, card.h, 8);
-          ctx.strokeStyle = "rgba(192, 132, 252, 0.42)";
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = meta.border || "rgba(192, 132, 252, 0.55)";
+          ctx.lineWidth = 1.6;
           ctx.stroke();
         } else {
           const radius = 21;
-          if (node.id === selectedId || (linkMode && node.id === linkSourceId)) {
+          if (isSelected || matched) {
             ctx.beginPath();
             ctx.arc(node.x, node.y, radius + 4.5, 0, Math.PI * 2);
-            ctx.strokeStyle = node.id === linkSourceId ? "#c084fc" : "#ffffff";
-            ctx.lineWidth = 2.4;
-            ctx.stroke();
-          } else if (matched) {
-            ctx.beginPath();
-            ctx.arc(node.x, node.y, radius + 4.5, 0, Math.PI * 2);
-            ctx.strokeStyle = "#22c55e";
+            ctx.strokeStyle = matched ? "#22c55e" : (node.id === linkSourceId ? "#e879f9" : "#ffffff");
             ctx.lineWidth = 2.4;
             ctx.stroke();
           }
@@ -898,21 +1036,30 @@
           ctx.fillStyle = meta.color;
           ctx.fill();
 
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = meta.border || "rgba(255,255,255,0.35)";
+          ctx.stroke();
+
           ctx.font = "17px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(meta.glyph, node.x, node.y + 0.5);
         }
 
+        const tagText = `${meta.tag} · ${node.label}`;
         ctx.font = "11.5px -apple-system, BlinkMacSystemFont, sans-serif";
-        const textW = Math.min(180, ctx.measureText(node.label).width + 14);
+        const textW = Math.min(188, ctx.measureText(tagText).width + 14);
         const boxY = node.y + labelOffsetY;
 
-        ctx.fillStyle = "rgba(9, 12, 18, 0.86)";
-        ctx.fillRect(node.x - textW / 2, boxY, textW, 19);
+        drawRoundRect(node.x - textW / 2, boxY, textW, 20, 6);
+        ctx.fillStyle = "rgba(12, 15, 24, 0.9)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
 
-        ctx.fillStyle = "#f1f5f9";
-        ctx.fillText(node.label, node.x, boxY + 10, 168);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(tagText, node.x, boxY + 10.5, 174);
       }
 
       ctx.globalAlpha = 1;
@@ -946,6 +1093,7 @@
 
       const world = screenToWorld(sx, sy);
       const hit = findNodeAtWorld(world.x, world.y);
+      const page = getCurrentPage();
 
       if (hit) {
         if (linkMode) {
@@ -958,10 +1106,10 @@
             return;
           }
           if (linkSourceId !== hit.id) {
-            const exists = state.edges.some(ed => ed.from === linkSourceId && ed.to === hit.id);
+            const exists = page.edges.some(ed => ed.from === linkSourceId && ed.to === hit.id);
             if (!exists) {
-              state.edges.push({ from: linkSourceId, to: hit.id });
-              savePrivateState();
+              page.edges.push({ from: linkSourceId, to: hit.id });
+              saveDeviceStore();
             }
             linkSourceId = null;
             dragArrowToWorld = null;
@@ -1033,7 +1181,7 @@
       }
 
       if (dragNode) {
-        const node = state.nodes.find(n => n.id === dragNode.id);
+        const node = getCurrentPage().nodes.find(n => n.id === dragNode.id);
         if (!node) return;
         const world = screenToWorld(sx, sy);
         const nx = world.x - dragNode.dx;
@@ -1065,15 +1213,16 @@
       const sy = (e.clientY ?? 0) - rect.top;
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinchStart = null;
+      const page = getCurrentPage();
 
       if (linkMode && linkSourceId) {
         const world = screenToWorld(sx, sy);
         const dropTarget = findNodeAtWorld(world.x, world.y);
         if (dropTarget && dropTarget.id !== linkSourceId) {
-          const exists = state.edges.some(ed => ed.from === linkSourceId && ed.to === dropTarget.id);
+          const exists = page.edges.some(ed => ed.from === linkSourceId && ed.to === dropTarget.id);
           if (!exists) {
-            state.edges.push({ from: linkSourceId, to: dropTarget.id });
-            savePrivateState();
+            page.edges.push({ from: linkSourceId, to: dropTarget.id });
+            saveDeviceStore();
           }
           linkSourceId = null;
           dragArrowToWorld = null;
@@ -1091,10 +1240,13 @@
         if (!dragNode.moved && dragNode.wasSelected && !linkMode) {
           openEditModal(dragNode.id);
         }
-        savePrivateState();
+        saveDeviceStore();
         dragNode = null;
       }
 
+      if (panStart && panStart.moved) {
+        saveDeviceStore();
+      }
       panStart = null;
     }
 
@@ -1115,11 +1267,74 @@
       setZoom(view.scale * factor, e.clientX - rect.left, e.clientY - rect.top);
     }, { passive: false });
 
+    document.getElementById("btnPrevPage").addEventListener("click", () => {
+      switchToPage(store.currentIndex - 1);
+    });
+
+    document.getElementById("btnNextPage").addEventListener("click", () => {
+      switchToPage(store.currentIndex + 1);
+    });
+
+    document.getElementById("btnNewPage").addEventListener("click", () => {
+      saveDeviceStore();
+      const num = store.pages.length + 1;
+      const newPage = createDefaultPage(num, `Страница ${num}`);
+      store.pages.push(newPage);
+      store.currentIndex = store.pages.length - 1;
+      view = { x: 0, y: 0, scale: 1 };
+      selectedId = newPage.nodes[0]?.id || null;
+      document.getElementById("btnZoomReset").textContent = "100%";
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
+    });
+
+    document.getElementById("btnDelPage").addEventListener("click", () => {
+      if (store.pages.length <= 1) {
+        const fresh = createDefaultPage(1, "Основная");
+        store.pages = [fresh];
+        store.currentIndex = 0;
+        view = { x: 0, y: 0, scale: 1 };
+        selectedId = fresh.nodes[0]?.id || null;
+        saveDeviceStore();
+        updateStatus();
+        requestDraw();
+        return;
+      }
+      store.pages.splice(store.currentIndex, 1);
+      store.currentIndex = Math.max(0, Math.min(store.pages.length - 1, store.currentIndex));
+      const p = getCurrentPage();
+      view = { ...(p.view || { x: 0, y: 0, scale: 1 }) };
+      selectedId = p.selectedId || (p.nodes[0]?.id ?? null);
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
+    });
+
+    pageIndicator.addEventListener("click", () => {
+      pageNameInput.value = getCurrentPage().title || "";
+      pageModalBackdrop.classList.add("open");
+      pageNameInput.focus();
+    });
+
+    document.getElementById("pageModalCancel").addEventListener("click", () => {
+      pageModalBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("pageModalSave").addEventListener("click", () => {
+      const p = getCurrentPage();
+      p.title = sanitizeText(pageNameInput.value, `Страница ${store.currentIndex + 1}`);
+      saveDeviceStore();
+      updateStatus();
+      pageModalBackdrop.classList.remove("open");
+    });
+
     document.getElementById("btnZoomIn").addEventListener("click", () => setZoom(view.scale * 1.15));
     document.getElementById("btnZoomOut").addEventListener("click", () => setZoom(view.scale * 0.85));
     document.getElementById("btnZoomReset").addEventListener("click", () => {
       view = { x: 0, y: 0, scale: 1 };
       document.getElementById("btnZoomReset").textContent = "100%";
+      saveDeviceStore();
       requestDraw();
     });
 
@@ -1169,12 +1384,12 @@
           editingPhoto = cardObj.dataUrl;
           editingPhotoRatio = cardObj.ratio;
           if (!modalInput.value.trim() || modalInput.value === "Фото") {
-            modalInput.value = file.name;
+            modalInput.value = sanitizeText(file.name, "Фото");
           }
           renderModalPhotoPreview();
         } else {
           const pos = getUpwardSpawnPos();
-          createBlockAt(pos.x, pos.y, "photo", cardObj, file.name || "Фото", false);
+          createBlockAt(pos.x, pos.y, "photo", cardObj, sanitizeText(file.name, "Фото"), false);
         }
       } catch {
         if (tg?.showPopup) tg.showPopup({ message: "Не удалось вставить фото." });
@@ -1200,18 +1415,20 @@
 
     document.getElementById("btnDeleteSelected").addEventListener("click", () => {
       if (!selectedId) return;
-      state.nodes = state.nodes.filter(n => n.id !== selectedId);
-      state.edges = state.edges.filter(ed => ed.from !== selectedId && ed.to !== selectedId);
-      selectedId = state.nodes[0]?.id || null;
-      savePrivateState();
+      const page = getCurrentPage();
+      page.nodes = page.nodes.filter(n => n.id !== selectedId);
+      page.edges = page.edges.filter(ed => ed.from !== selectedId && ed.to !== selectedId);
+      selectedId = page.nodes[0]?.id || null;
+      saveDeviceStore();
       updateStatus();
       requestDraw();
     });
 
     document.getElementById("btnAutoLayout").addEventListener("click", () => {
+      const page = getCurrentPage();
       const cx = (stage.clientWidth || 390) / 2;
       const baseY = Math.max(260, (stage.clientHeight || 520) - 95);
-      state.nodes.forEach((n, idx) => {
+      page.nodes.forEach((n, idx) => {
         const col = (idx % 3) - 1;
         const row = Math.floor(idx / 3);
         n.x = cx + col * 135;
@@ -1219,31 +1436,89 @@
       });
       view = { x: 0, y: 0, scale: 1 };
       document.getElementById("btnZoomReset").textContent = "100%";
-      savePrivateState();
+      saveDeviceStore();
       requestDraw();
     });
 
-    document.getElementById("btnExportJson").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "drosgraph_blocks.json";
-      a.click();
-      URL.revokeObjectURL(url);
+    function getCleanGraphData() {
+      const page = getCurrentPage();
+      const cleanNodes = (page.nodes || []).map((node) => {
+        const item = {
+          id: String(node.id),
+          type: String(node.type || "doc"),
+          label: sanitizeText(node.label, "Блок"),
+          x: Math.round(Number(node.x) || 0),
+          y: Math.round(Number(node.y) || 0)
+        };
+        if (node.photo) {
+          item.photo = node.photo;
+        }
+        return item;
+      });
+
+      const cleanEdges = (page.edges || []).map((edge) => ({
+        from: String(edge.from),
+        to: String(edge.to)
+      }));
+
+      return {
+        nodes: cleanNodes,
+        edges: cleanEdges
+      };
+    }
+
+    function sendCleanGraphToBot() {
+      saveDeviceStore();
+      const cleanGraph = getCleanGraphData();
+      const payload = JSON.stringify(cleanGraph);
+
+      if (tg && typeof tg.sendData === "function" && tg.initData) {
+        try {
+          tg.sendData(payload);
+          return;
+        } catch {}
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(JSON.stringify(cleanGraph, null, 2)).catch(() => {});
+      }
+      alert("JSON графа скопирован. Вставь его в чат с ботом — он вернёт файл graph.json.");
+    }
+
+    document.getElementById("btnSendBot").addEventListener("click", sendCleanGraphToBot);
+    document.getElementById("btnExportJson").addEventListener("click", sendCleanGraphToBot);
+
+    document.getElementById("btnImportJson").addEventListener("click", () => {
+      jsonFileInput.value = "";
+      jsonFileInput.click();
     });
 
-    document.getElementById("btnSendBot").addEventListener("click", () => {
-      const lightGraph = {
-        nodes: state.nodes.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: Boolean(photo) })),
-        edges: state.edges
-      };
-      const payload = JSON.stringify({ event: "drosgraph_export", graph: lightGraph });
-      if (tg?.sendData) tg.sendData(payload);
+    jsonFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const page = getCurrentPage();
+        if (Array.isArray(data.nodes)) {
+          page.nodes = data.nodes.map(n => ({
+            ...n,
+            label: sanitizeText(n.label, "Блок")
+          }));
+          page.edges = Array.isArray(data.edges) ? data.edges : [];
+          selectedId = page.nodes[0]?.id || null;
+          hydratePageImages(page);
+          saveDeviceStore();
+          updateStatus();
+          requestDraw();
+        }
+      } catch {
+        alert("Некорректный JSON-файл.");
+      }
     });
 
     document.getElementById("btnHelp").addEventListener("click", () => {
-      alert("Зажми палец на пустом экране — новый блок. Свайп вниз отключён, чтобы можно было спокойно двигать карту. Цепи строятся вверх.");
+      alert("Данные сохраняются на устройстве. Нажми кнопку отправки/скачки — файл graph.json придёт в бот. Переключай страницы кнопками ‹ ›.");
     });
 
     searchInput.addEventListener("input", (e) => {
@@ -1259,13 +1534,13 @@
     });
 
     function openEditModal(nodeId) {
-      const node = state.nodes.find(n => n.id === nodeId);
+      const node = getCurrentPage().nodes.find(n => n.id === nodeId);
       if (!node) return;
       editingNodeId = nodeId;
       editingType = node.type || "doc";
       editingPhoto = node.photo || null;
       editingPhotoRatio = node.photoRatio || 1.25;
-      modalInput.value = node.label;
+      modalInput.value = sanitizeText(node.label, "Блок");
       renderModalPhotoPreview();
       document.querySelectorAll(".type-chip").forEach(c => c.classList.toggle("active", c.dataset.t === editingType));
       modalBackdrop.classList.add("open");
@@ -1278,9 +1553,9 @@
     });
 
     document.getElementById("modalSave").addEventListener("click", () => {
-      const node = state.nodes.find(n => n.id === editingNodeId);
+      const node = getCurrentPage().nodes.find(n => n.id === editingNodeId);
       if (node) {
-        node.label = modalInput.value.trim() || node.label;
+        node.label = sanitizeText(modalInput.value, node.label);
         node.type = editingType;
         if (editingPhoto) {
           node.photo = editingPhoto;
@@ -1290,7 +1565,7 @@
           delete node.photo;
           delete node.photoRatio;
         }
-        savePrivateState();
+        saveDeviceStore();
         requestDraw();
       }
       editingNodeId = null;
