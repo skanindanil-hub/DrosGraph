@@ -14,10 +14,21 @@ from aiogram.types import (
     Message,
     WebAppInfo,
 )
+from aiohttp import web
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9283608461:AAGOmn1PhWztP6QYSzn1K5RVDGVJLFxseMw")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "9106921316"))
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://skanindanll-hub.github.io/DrosGraph/")
+
+_raw_webapp_url = os.getenv("WEBAPP_URL", "https://skanindanll-hub.github.io/DrosGraph/").strip()
+_md_match = re.search(r"\]\((https?://[^)\s]+)\)", _raw_webapp_url)
+if _md_match:
+    WEBAPP_URL = _md_match.group(1)
+else:
+    _url_match = re.search(r"(https?://[^\s\)\]]+)", _raw_webapp_url)
+    WEBAPP_URL = _url_match.group(1) if _url_match else "https://skanindanll-hub.github.io/DrosGraph/"
+
+HOST = "0.0.0.0"
+PORT = int(os.getenv("PORT", "10000"))
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -254,10 +265,27 @@ async def handle_pasted_json_text(message: Message) -> None:
     await send_graph_file(message, message.text)
 
 
-async def main() -> None:
+async def healthcheck(request: web.Request) -> web.Response:
+    return web.Response(text="OK")
+
+
+async def run_bot_and_server() -> None:
+    app = web.Application()
+    app.router.add_get("/", healthcheck)
+    app.router.add_get("/health", healthcheck)
+
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, HOST, PORT)
+    await site.start()
+
     await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
+    try:
+        await dp.start_polling(bot)
+    finally:
+        await runner.cleanup()
+        await bot.session.close()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(run_bot_and_server())
