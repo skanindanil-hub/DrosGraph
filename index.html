@@ -107,6 +107,8 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
     }
 
     .icon-btn:active {
@@ -387,16 +389,10 @@
       </div>
 
       <div class="toolbar">
+        <button class="icon-btn" id="btnNewChain" title="Новая отдельная цепочка">+ Цепь</button>
         <button class="icon-btn" id="btnSendBot" title="Отправить в бот">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 19V5M5 12l7-7 7 7" />
-          </svg>
-        </button>
-        <button class="icon-btn" id="btnSaveLocal" title="Сохранить">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-            <polyline points="17 21 17 13 7 13 7 21" />
-            <polyline points="7 3 7 8 15 8" />
           </svg>
         </button>
         <button class="icon-btn" id="btnExportJson" title="Экспорт JSON">
@@ -525,23 +521,19 @@
       doc:    { name: "Запись",   color: "#475569", glyph: "📄" }
     };
 
-    const STORAGE_KEY = "drosgraph_canvas_v4";
+    const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : "guest";
+    const SESSION_KEY = `drosgraph_private_session_${tgUserId}`;
 
-    let state = loadState() || {
+    let state = loadPrivateState() || {
+      chains: 1,
       nodes: [
-        { id: "n1", type: "phone",  label: "+79045853504", x: 195, y: 72 },
-        { id: "n2", type: "doc",    label: "Паспорт 0319 204170", x: 92, y: 155 },
-        { id: "n3", type: "mail",   label: "example@mail.ru", x: 298, y: 155 },
-        { id: "n4", type: "person", label: "Объект #1", x: 195, y: 220 },
-        { id: "n5", type: "doc",    label: "Дата: 30.05.2004", x: 92, y: 300 },
-        { id: "n6", type: "geo",    label: "г. Омск, ул. Молодогвардейская, 33", x: 298, y: 300 }
+        { id: "n1", chain: 1, type: "person", label: "Цепочка #1 — Профиль", x: 195, y: 120 },
+        { id: "n2", chain: 1, type: "phone",  label: "+79000000000", x: 110, y: 225 },
+        { id: "n3", chain: 1, type: "mail",   label: "user@example.com", x: 280, y: 225 }
       ],
       edges: [
-        { from: "n1", to: "n4" },
-        { from: "n2", to: "n4" },
-        { from: "n3", to: "n4" },
-        { from: "n4", to: "n5" },
-        { from: "n4", to: "n6" }
+        { from: "n1", to: "n2" },
+        { from: "n1", to: "n3" }
       ]
     };
 
@@ -556,14 +548,14 @@
     const modalPhotoPreview = document.getElementById("modalPhotoPreview");
 
     let view = { x: 0, y: 0, scale: 1 };
-    let selectedId = "n4";
+    let selectedId = "n1";
     let linkMode = false;
     let linkSourceId = null;
     let searchQuery = "";
     let editingNodeId = null;
     let editingType = "doc";
     let editingPhoto = null;
-    let filePickTarget = "new"; // "new" | "modal"
+    let filePickTarget = "new";
 
     const imageCache = new Map();
     const pointers = new Map();
@@ -572,21 +564,19 @@
     let pinchStart = null;
     let dirty = true;
 
-    function loadState() {
+    function loadPrivateState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = sessionStorage.getItem(SESSION_KEY);
         return raw ? JSON.parse(raw) : null;
       } catch {
         return null;
       }
     }
 
-    function saveState() {
+    function savePrivateState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {
-        if (tg?.showPopup) tg.showPopup({ message: "Память заполнена, удалите лишние фото." });
-      }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(state));
+      } catch {}
     }
 
     function getCachedImage(dataUrl) {
@@ -670,7 +660,7 @@
         statusPill.textContent = linkSourceId ? "Выбери 2-й узел" : "Выбери 1-й узел";
         statusPill.classList.add("link-active");
       } else {
-        statusPill.textContent = `Узлов: ${state.nodes.length} · Связей: ${state.edges.length}`;
+        statusPill.textContent = `Цепей: ${state.chains || 1} · Узлов: ${state.nodes.length}`;
         statusPill.classList.remove("link-active");
       }
     }
@@ -685,10 +675,10 @@
       if (step >= 8) {
         const ox = ((view.x % step) + step) % step;
         const oy = ((view.y % step) + step) % step;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
         for (let x = ox; x < w; x += step) {
           for (let y = oy; y < h; y += step) {
-            ctx.fillRect(x, y, 1.4, 1.4);
+            ctx.fillRect(x, y, 1.3, 1.3);
           }
         }
       }
@@ -700,38 +690,47 @@
       const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
       const q = searchQuery.trim().toLowerCase();
 
-      for (const edge of state.edges) {
+      // Изогнутые стрелки в стиле Obsidian
+      state.edges.forEach((edge, idx) => {
         const a = nodeMap.get(edge.from);
         const b = nodeMap.get(edge.to);
-        if (!a || !b) continue;
+        if (!a || !b) return;
 
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const r = 25;
+        const r = 24;
         const x1 = a.x + (dx / dist) * r;
         const y1 = a.y + (dy / dist) * r;
         const x2 = b.x - (dx / dist) * r;
         const y2 = b.y - (dy / dist) * r;
 
-        ctx.strokeStyle = "rgba(226, 232, 240, 0.75)";
+        const nx = -dy / dist;
+        const ny = dx / dist;
+        const bendSign = idx % 2 === 0 ? 1 : -1;
+        const curve = Math.min(42, dist * 0.18) * bendSign;
+        const cx = (x1 + x2) / 2 + nx * curve;
+        const cy = (y1 + y2) / 2 + ny * curve;
+
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.65)";
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        ctx.quadraticCurveTo(cx, cy, x2, y2);
         ctx.stroke();
 
-        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const angle = Math.atan2(y2 - cy, x2 - cx);
         const headLen = 8;
-        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+        ctx.fillStyle = "rgba(226, 232, 240, 0.88)";
         ctx.beginPath();
         ctx.moveTo(x2, y2);
         ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
         ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
         ctx.closePath();
         ctx.fill();
-      }
+      });
 
+      // Узлы
       for (const node of state.nodes) {
         const meta = NODE_TYPES[node.type] || NODE_TYPES.doc;
         const matched = q && node.label.toLowerCase().includes(q);
@@ -781,14 +780,14 @@
         }
 
         ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
-        const textW = Math.min(160, ctx.measureText(node.label).width + 12);
+        const textW = Math.min(164, ctx.measureText(node.label).width + 12);
         const boxY = node.y + radius + 5;
 
         ctx.fillStyle = "rgba(9, 12, 18, 0.85)";
         ctx.fillRect(node.x - textW / 2, boxY, textW, 18);
 
         ctx.fillStyle = "#f1f5f9";
-        ctx.fillText(node.label, node.x, boxY + 9.5, 148);
+        ctx.fillText(node.label, node.x, boxY + 9.5, 152);
       }
 
       ctx.globalAlpha = 1;
@@ -833,7 +832,7 @@
             const exists = state.edges.some(ed => ed.from === linkSourceId && ed.to === hit.id);
             if (!exists) {
               state.edges.push({ from: linkSourceId, to: hit.id });
-              saveState();
+              savePrivateState();
             }
             linkSourceId = null;
             linkMode = false;
@@ -855,12 +854,7 @@
         };
         requestDraw();
       } else {
-        panStart = {
-          sx,
-          sy,
-          ox: view.x,
-          oy: view.y
-        };
+        panStart = { sx, sy, ox: view.x, oy: view.y };
       }
     });
 
@@ -914,7 +908,7 @@
         if (!dragNode.moved && dragNode.wasSelected && !linkMode) {
           openEditModal(dragNode.id);
         }
-        saveState();
+        savePrivateState();
         dragNode = null;
       }
       panStart = null;
@@ -952,6 +946,26 @@
       resizeCanvas();
     });
 
+    document.getElementById("btnNewChain").addEventListener("click", () => {
+      state.chains = (state.chains || 1) + 1;
+      const id = "n_" + Date.now().toString(36);
+      const center = screenToWorld((stage.clientWidth || 390) / 2, (stage.clientHeight || 500) / 2);
+      const rootNode = {
+        id,
+        chain: state.chains,
+        type: "person",
+        label: `Цепочка #${state.chains}`,
+        x: center.x + ((state.chains % 2 === 0 ? 1 : -1) * 70),
+        y: center.y
+      };
+      state.nodes.push(rootNode);
+      selectedId = rootNode.id;
+      savePrivateState();
+      updateStatus();
+      requestDraw();
+      openEditModal(rootNode.id);
+    });
+
     document.querySelectorAll(".dock-btn[data-type]").forEach(btn => {
       btn.addEventListener("click", () => {
         const type = btn.dataset.type;
@@ -959,6 +973,7 @@
         const id = "n_" + Date.now().toString(36);
         const newNode = {
           id,
+          chain: anchor?.chain || state.chains || 1,
           type,
           label: NODE_TYPES[type]?.name || "Узел",
           x: anchor ? anchor.x + (Math.random() * 130 - 65) : 195,
@@ -967,7 +982,7 @@
         state.nodes.push(newNode);
         if (anchor) state.edges.push({ from: anchor.id, to: newNode.id });
         selectedId = newNode.id;
-        saveState();
+        savePrivateState();
         updateStatus();
         requestDraw();
         openEditModal(newNode.id);
@@ -1004,6 +1019,7 @@
           const id = "n_" + Date.now().toString(36);
           const newNode = {
             id,
+            chain: anchor?.chain || state.chains || 1,
             type: "photo",
             label: "Фото",
             photo: dataUrl,
@@ -1014,7 +1030,7 @@
           if (anchor) state.edges.push({ from: anchor.id, to: newNode.id });
           selectedId = newNode.id;
           getCachedImage(dataUrl);
-          saveState();
+          savePrivateState();
           updateStatus();
           requestDraw();
           openEditModal(newNode.id);
@@ -1045,28 +1061,36 @@
       state.nodes = state.nodes.filter(n => n.id !== selectedId);
       state.edges = state.edges.filter(ed => ed.from !== selectedId && ed.to !== selectedId);
       selectedId = state.nodes[0]?.id || null;
-      saveState();
+      savePrivateState();
       updateStatus();
       requestDraw();
     });
 
     document.getElementById("btnAutoLayout").addEventListener("click", () => {
       const cx = (stage.clientWidth || 390) / 2;
-      state.nodes.forEach((n, idx) => {
-        const row = Math.floor(idx / 2);
-        const col = idx % 2 === 0 ? -1 : 1;
-        n.x = cx + col * 100;
-        n.y = 75 + row * 94;
+      const byChain = new Map();
+      state.nodes.forEach(n => {
+        const c = n.chain || 1;
+        if (!byChain.has(c)) byChain.set(c, []);
+        byChain.get(c).push(n);
       });
+
+      let yCursor = 75;
+      for (const [, group] of byChain.entries()) {
+        group.forEach((n, idx) => {
+          const col = idx === 0 ? 0 : (idx % 2 === 1 ? -1 : 1);
+          const row = idx === 0 ? 0 : Math.ceil(idx / 2);
+          n.x = cx + col * 105;
+          n.y = yCursor + row * 86;
+        });
+        const maxRow = group.length <= 1 ? 0 : Math.ceil((group.length - 1) / 2);
+        yCursor += (maxRow + 1) * 92 + 24;
+      }
+
       view = { x: 0, y: 0, scale: 1 };
       document.getElementById("btnZoomReset").textContent = "100%";
-      saveState();
+      savePrivateState();
       requestDraw();
-    });
-
-    document.getElementById("btnSaveLocal").addEventListener("click", () => {
-      saveState();
-      if (tg?.showPopup) tg.showPopup({ message: "Граф сохранён." });
     });
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
@@ -1074,13 +1098,14 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "drosgraph.json";
+      a.download = "drosgraph_private.json";
       a.click();
       URL.revokeObjectURL(url);
     });
 
     document.getElementById("btnSendBot").addEventListener("click", () => {
       const lightGraph = {
+        chains: state.chains || 1,
         nodes: state.nodes.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: Boolean(photo) })),
         edges: state.edges
       };
@@ -1089,7 +1114,7 @@
     });
 
     document.getElementById("btnHelp").addEventListener("click", () => {
-      alert("Кнопка фото внизу — создать узел с картинкой. Тап по выбранному узлу — изменить текст, тип или загрузить фото. Два пальца — зум.");
+      alert("Данные изолированы по твоей сессии/ID. «+ Цепь» создаёт отдельную цепочку. Стрелки гнутся плавно. Два пальца — зум.");
     });
 
     searchInput.addEventListener("input", (e) => {
@@ -1133,7 +1158,7 @@
         } else {
           delete node.photo;
         }
-        saveState();
+        savePrivateState();
         requestDraw();
       }
       editingNodeId = null;
