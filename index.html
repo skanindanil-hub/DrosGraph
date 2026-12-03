@@ -2,515 +2,871 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DrosGraph — Граф и Генератор досье</title>
+  <title>DrosGraph</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #120f1d;
-      --surface: #1b162b;
-      --surface-2: #241e38;
-      --border: #382f57;
-      --text: #f3f0ff;
-      --muted: #a69ec4;
-      --accent: #8b5cf6;
-      --accent-hover: #7c3aed;
-      --accent-soft: rgba(139, 92, 246, 0.18);
-      --ok: #34d399;
+      --bg: #07090d;
+      --panel: rgba(14, 17, 26, 0.96);
+      --panel-solid: #111622;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f1f5f9;
+      --muted: #8b96a8;
+      --accent: #9333ea;
+      --accent-soft: rgba(147, 51, 234, 0.22);
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.45;
-      min-height: 100vh;
     }
 
-    /* Верхняя панель графа */
-    .graph-app {
+    .app {
+      width: 100vw;
+      height: 100vh;
       display: flex;
       flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
+      overscroll-behavior: none;
     }
 
     .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
+      z-index: 20;
+      background: linear-gradient(180deg, rgba(24, 16, 40, 0.97), rgba(13, 16, 24, 0.97));
+      border-bottom: 1px solid rgba(168, 85, 247, 0.22);
+      padding: 8px 12px 7px;
+    }
+
+    .brand-row {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      margin-bottom: 6px;
       gap: 8px;
-      z-index: 10;
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 700;
+      gap: 8px;
       font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
     }
 
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px rgba(139, 92, 246, 0.75);
+    .brand-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      box-shadow: 0 0 14px rgba(147, 51, 234, 0.45);
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      color: #d8b4fe;
+      background: rgba(147, 51, 234, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-pill.link-active {
+      color: #fff;
+      border-color: #c084fc;
+      background: rgba(147, 51, 234, 0.35);
+    }
+
+    .pages-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .page-btn {
+      height: 27px;
+      min-width: 29px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .page-btn:active {
+      background: rgba(168, 85, 247, 0.24);
+    }
+
+    .page-indicator {
+      flex: 1;
+      height: 27px;
+      border-radius: 8px;
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      background: rgba(17, 22, 34, 0.9);
+      color: #f3e8ff;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .toolbar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+      gap: 5px;
     }
 
-    .btn {
-      background: var(--surface-2);
+    .icon-btn {
+      flex: 1;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.03);
       color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      gap: 4px;
+    }
+
+    .icon-btn:active {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: rgba(168, 85, 247, 0.4);
+    }
+
+    .icon-btn.dossier-btn {
+      background: rgba(147, 51, 234, 0.22);
+      border-color: rgba(192, 132, 252, 0.45);
+      color: #f3e8ff;
+    }
+
+    .icon-btn.danger:active {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+
+    .subbar {
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(9, 12, 18, 0.95);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-solid);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 13px;
+      border-radius: 9px;
+      padding: 0 8px;
+      height: 31px;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 12.5px;
+    }
+
+    .search-box input::placeholder {
+      color: var(--muted);
+    }
+
+    .mini-btn {
+      height: 31px;
+      min-width: 31px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-solid);
+      color: var(--text);
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s ease;
     }
 
-    .btn:hover {
-      border-color: rgba(139, 92, 246, 0.65);
+    .mini-btn:active {
+      background: rgba(168, 85, 247, 0.2);
     }
 
-    .btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .btn.primary:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn.dossier-trigger {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(168, 85, 247, 0.16));
-      border-color: rgba(168, 85, 247, 0.65);
-      color: #f5f3ff;
-    }
-
-    .btn.dossier-trigger:hover {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.42), rgba(168, 85, 247, 0.28));
-    }
-
-    .canvas-wrap {
+    .stage {
       position: relative;
       flex: 1;
       width: 100%;
-      height: 100%;
       overflow: hidden;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.08), transparent 45%),
-        radial-gradient(#382f57 1px, transparent 1px);
-      background-size: 100% 100%, 24px 24px;
+      touch-action: none;
+      overscroll-behavior: none;
     }
 
-    svg#graphSvg {
+    canvas#graphCanvas {
       width: 100%;
       height: 100%;
       display: block;
       touch-action: none;
     }
 
-    .hint-bar {
-      position: absolute;
-      left: 12px;
-      bottom: 12px;
-      background: rgba(27, 22, 43, 0.9);
+    .dock {
+      z-index: 20;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 5px 8px 9px;
+    }
+
+    .dock-toggle-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .dock-toggle {
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 7px 12px;
-      font-size: 12px;
       color: var(--muted);
-      pointer-events: none;
+      border-radius: 999px;
+      height: 19px;
+      padding: 0 14px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .dock-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    .dock.collapsed .dock-row {
+      display: none;
+    }
+
+    .dock-btn {
+      flex: 1;
+      height: 39px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .dock-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(168, 85, 247, 0.65);
+      color: #e9d5ff;
+    }
+
+    .dock-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel-solid);
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .modal h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .type-picker {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .type-chip {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .type-chip.active {
+      color: #fff;
+      border-color: #a855f7;
+      background: var(--accent-soft);
+    }
+
+    .photo-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 8px;
+      border-radius: 10px;
+      background: #090c12;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .photo-preview {
+      width: 92px;
+      height: 64px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .photo-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .modal textarea, .modal input[type="text"], .modal input[type="date"], .modal select {
+      width: 100%;
+      background: #090c12;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      font-family: inherit;
+      resize: vertical;
+      user-select: text;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
     }
 
     /* Модальное окно генератора досье поверх графа */
-    .dossier-overlay {
-      display: none;
+    .dossier-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      background: rgba(10, 8, 18, 0.86);
+      background: rgba(7, 9, 13, 0.84);
       backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 70;
       padding: 12px;
       overflow-y: auto;
     }
 
-    .dossier-overlay.open {
-      display: block;
+    .dossier-backdrop.open {
+      display: flex;
     }
 
     .dossier-modal {
-      max-width: 1060px;
-      margin: 0 auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
+      width: 100%;
+      max-width: 980px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #140f24;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 20px;
       padding: 14px;
-      display: grid;
-      gap: 14px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      user-select: text;
     }
 
-    .modal-head {
+    .dossier-top {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 4px 4px 10px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .modal-title {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .pill {
-      background: var(--accent-soft);
-      color: #d8b4fe;
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
+    .dossier-top h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #f5f3ff;
     }
 
-    .tabs {
+    .dossier-tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 8px;
+      background: #1c1532;
+      border: 1px solid rgba(168, 85, 247, 0.22);
+      border-radius: 14px;
+      padding: 7px;
     }
 
-    .tab-btn {
-      background: var(--surface);
-      color: var(--muted);
+    .d-tab {
+      background: #140f24;
+      color: #b7aed4;
       border: 1px solid transparent;
-      border-radius: 11px;
-      padding: 7px 12px;
-      font-size: 13px;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .tab-btn.active {
-      background: var(--accent-soft);
+    .d-tab.active {
+      background: rgba(147, 51, 234, 0.28);
+      border-color: rgba(192, 132, 252, 0.65);
       color: #fff;
-      border-color: rgba(139, 92, 246, 0.55);
     }
 
-    .grid {
+    .dossier-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 14px;
+      gap: 12px;
     }
 
-    @media (min-width: 860px) {
-      .grid {
+    @media (min-width: 820px) {
+      .dossier-grid {
         grid-template-columns: 1fr 1fr;
       }
     }
 
-    .card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .tab-panel {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .tab-panel.active {
-      display: flex;
-    }
-
-    label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 5px;
-      font-weight: 600;
-    }
-
-    input[type="text"],
-    input[type="date"],
-    select,
-    textarea {
-      width: 100%;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 10px 12px;
-      font-size: 14px;
-      font-family: inherit;
-      outline: none;
-    }
-
-    input:focus,
-    select:focus,
-    textarea:focus {
-      border-color: var(--accent);
-    }
-
-    textarea {
-      min-height: 140px;
-      resize: vertical;
-    }
-
-    .photo-box {
-      background: var(--surface);
-      border: 1px dashed rgba(139, 92, 246, 0.45);
+    .d-card {
+      background: #1c1532;
+      border: 1px solid rgba(168, 85, 247, 0.24);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      align-items: center;
-      text-align: center;
     }
 
-    .photo-thumb {
-      width: 124px;
-      height: 124px;
-      object-fit: cover;
-      border-radius: 16px;
-      border: 1px solid rgba(139, 92, 246, 0.5);
+    .d-panel {
       display: none;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .photo-thumb.visible {
-      display: block;
-    }
-
-    .btns {
+    .d-panel.active {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
     }
 
-    .dossier-sheet {
-      background: var(--surface);
-      border: 1px solid var(--border);
+    .d-card label {
+      display: block;
+      font-size: 11.5px;
+      color: #b7aed4;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .d-card input[type="text"],
+    .d-card input[type="date"],
+    .d-card select,
+    .d-card textarea {
+      width: 100%;
+      background: #120d21;
+      color: #f5f3ff;
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      margin-bottom: 0;
+      outline: none;
+    }
+
+    .d-card input:focus,
+    .d-card select:focus,
+    .d-card textarea:focus {
+      border-color: #c084fc;
+    }
+
+    .d-sheet {
+      background: #120d21;
+      border: 1px solid rgba(168, 85, 247, 0.28);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .sheet-head {
+    .d-sheet-head {
       display: flex;
-      gap: 12px;
-      align-items: flex-start;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid rgba(168, 85, 247, 0.22);
       padding-bottom: 10px;
     }
 
-    .sheet-avatar {
-      width: 76px;
-      height: 76px;
+    .d-avatar {
+      width: 68px;
+      height: 68px;
       border-radius: 14px;
       object-fit: cover;
-      border: 1px solid rgba(139, 92, 246, 0.5);
-      background: var(--surface-2);
-      flex-shrink: 0;
+      border: 1px solid rgba(192, 132, 252, 0.6);
       display: none;
+      flex-shrink: 0;
     }
 
-    .sheet-avatar.visible {
+    .d-avatar.visible {
       display: block;
     }
 
-    .sheet-title {
+    .d-sheet-title {
       margin: 0;
-      font-size: 17px;
+      font-size: 15px;
       font-weight: 700;
     }
 
-    .sheet-sub {
-      margin-top: 3px;
-      font-size: 12px;
-      color: var(--muted);
+    .d-sheet-sub {
+      font-size: 11.5px;
+      color: #b7aed4;
+      margin-top: 2px;
     }
 
-    .badge-status {
-      background: var(--accent-soft);
+    .d-badge {
+      background: rgba(147, 51, 234, 0.24);
       color: #e9d5ff;
-      border: 1px solid rgba(139, 92, 246, 0.4);
+      border: 1px solid rgba(192, 132, 252, 0.45);
       border-radius: 10px;
-      padding: 4px 10px;
+      padding: 3px 9px;
       font-size: 11px;
       font-weight: 700;
-      text-transform: uppercase;
       white-space: nowrap;
     }
 
-    .kv-grid {
+    .d-kv-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
-      font-size: 13px;
+      gap: 6px;
+      font-size: 12.5px;
     }
 
     @media (min-width: 520px) {
-      .kv-grid {
+      .d-kv-grid {
         grid-template-columns: 1fr 1fr;
       }
     }
 
-    .kv-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+    .d-kv {
+      background: #1c1532;
+      border: 1px solid rgba(168, 85, 247, 0.2);
       border-radius: 12px;
-      padding: 8px 10px;
+      padding: 7px 10px;
     }
 
-    .kv-label {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 2px;
+    .d-kv-lbl {
+      font-size: 10.5px;
+      color: #b7aed4;
     }
 
-    .kv-val {
-      color: var(--text);
+    .d-kv-val {
+      color: #f5f3ff;
+      margin-top: 2px;
       word-break: break-word;
     }
 
-    .notes-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+    .d-notes {
+      background: #1c1532;
+      border: 1px solid rgba(168, 85, 247, 0.2);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 8px 10px;
+      font-size: 12.5px;
     }
 
-    .notes-box h3 {
-      margin: 0 0 6px;
-      font-size: 12px;
-      color: #d8b4fe;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .notes-box ul {
-      margin: 0;
-      padding-left: 18px;
+    .d-notes ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
       display: grid;
-      gap: 5px;
-      font-size: 13px;
+      gap: 4px;
     }
 
-    .status-line {
-      min-height: 18px;
-      font-size: 12px;
-      color: var(--ok);
+    .d-status {
+      min-height: 16px;
+      font-size: 11.5px;
+      color: #34d399;
     }
   </style>
 </head>
 <body>
-  <div class="graph-app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="dot"></span>
-        <span>DrosGraph</span>
+  <input type="file" id="fileInput" accept="image/*" hidden />
+  <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
+
+  <div class="app">
+    <div class="topbar">
+      <div class="brand-row">
+        <div class="brand">
+          <img class="brand-avatar" src="5894.jpg" alt="DrosGraph" />
+          <span>DrosGraph</span>
+        </div>
+        <div class="status-pill" id="statusPill">Сохранено · Блоков: 1</div>
+      </div>
+
+      <div class="pages-bar">
+        <button class="page-btn" id="btnPrevPage" title="Предыдущая страница">‹</button>
+        <div class="page-indicator" id="pageIndicator" title="Нажми, чтобы переименовать страницу">Стр 1/1 · Основная</div>
+        <button class="page-btn" id="btnNextPage" title="Следующая страница">›</button>
+        <button class="page-btn" id="btnNewPage" title="Новая страница">+ Стр</button>
+        <button class="page-btn" id="btnDelPage" title="Удалить текущую страницу">×</button>
       </div>
 
       <div class="toolbar">
-        <button id="addNodeBtn" class="btn primary" type="button">+ Узел</button>
-        <button id="linkModeBtn" class="btn" type="button">Связь: выкл</button>
-        <button id="clearGraphBtn" class="btn" type="button">Очистить граф</button>
-        <button id="openDossierBtn" class="btn dossier-trigger" type="button">🗂 Генератор досье</button>
+        <button class="icon-btn dossier-btn" id="btnOpenDossier" title="Генератор досье">🗂 Досье</button>
+        <button class="icon-btn" id="btnSendBot" title="Отправить граф в бот">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 19V5M5 12l7-7 7 7" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnExportJson" title="Выгрузить граф файлом в бот">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M19 12l-7 7-7-7" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnImportJson" title="Импорт графа JSON">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnAutoLayout" title="Разобрать снизу вверх">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+        </button>
+        <button class="icon-btn danger" id="btnDeleteSelected" title="Удалить блок">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnHelp" title="Справка">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.5 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 4.2" />
+            <circle cx="12" cy="17.2" r="0.8" fill="currentColor" />
+          </svg>
+        </button>
       </div>
-    </header>
+    </div>
 
-    <div class="canvas-wrap">
-      <svg id="graphSvg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet">
-        <g id="edgesLayer"></g>
-        <g id="nodesLayer"></g>
-      </svg>
-      <div class="hint-bar">
-        Тащи узлы пальцем/мышью • Двойной тап по узлу — переименовать • Режим «Связь» — соединяет два узла
+    <div class="subbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8b96a8" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.3-4.3" />
+        </svg>
+        <input type="text" id="searchInput" placeholder="Поиск по блокам на странице..." />
+      </div>
+      <button class="mini-btn" id="btnZoomOut">−</button>
+      <button class="mini-btn" id="btnZoomReset">100%</button>
+      <button class="mini-btn" id="btnZoomIn">+</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="graphCanvas"></canvas>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="dock-toggle-wrap">
+        <button class="dock-toggle" id="btnToggleDock">⌃</button>
+      </div>
+      <div class="dock-row">
+        <button class="dock-btn" id="btnQuickBlock" title="Новый блок">+</button>
+        <button class="dock-btn" data-type="person" title="Профиль">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" /></svg>
+        </button>
+        <button class="dock-btn" id="btnAddPhoto" title="Вставить фото">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="M21 15l-5-5L5 19" /></svg>
+        </button>
+        <button class="dock-btn" data-type="phone" title="Телефон">
+          <svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.4 2.1L8 9.8a16 16 0 0 0 6.2 6.2l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.7.6A2 2 0 0 1 22 16.9z" /></svg>
+        </button>
+        <button class="dock-btn" id="btnLinkMode" title="Провести стрелку">
+          <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <button class="dock-btn" data-type="web" title="Ссылка / соцсеть">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+        </button>
+        <button class="dock-btn" data-type="geo" title="Адрес">
+          <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.3" /></svg>
+        </button>
+        <button class="dock-btn" data-type="mail" title="Почта">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+        </button>
+        <button class="dock-btn" data-type="doc" title="Запись">
+          <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h10" /></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3>Редактировать блок</h3>
+      <div class="type-picker" id="typePicker">
+        <button type="button" class="type-chip" data-t="doc">Запись</button>
+        <button type="button" class="type-chip" data-t="person">Профиль</button>
+        <button type="button" class="type-chip" data-t="photo">Фото</button>
+        <button type="button" class="type-chip" data-t="phone">Телефон</button>
+        <button type="button" class="type-chip" data-t="mail">Почта</button>
+        <button type="button" class="type-chip" data-t="geo">Адрес</button>
+        <button type="button" class="type-chip" data-t="web">Ссылка</button>
+      </div>
+
+      <div class="photo-box">
+        <div class="photo-preview" id="modalPhotoPreview">📷</div>
+        <div class="photo-actions">
+          <button type="button" class="btn" id="btnPickModalPhoto">Вставить фото</button>
+          <button type="button" class="btn" id="btnClearModalPhoto">Убрать</button>
+        </div>
+      </div>
+
+      <textarea id="modalInput" rows="3" placeholder="Введите текст блока..."></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Отмена</button>
+        <button class="btn primary" id="modalSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pageModalBackdrop">
+    <div class="modal">
+      <h3>Название страницы</h3>
+      <input type="text" id="pageNameInput" placeholder="Например: Цель 1 или Ветка..." />
+      <div class="modal-actions">
+        <button class="btn" id="pageModalCancel">Отмена</button>
+        <button class="btn primary" id="pageModalSave">Сохранить</button>
       </div>
     </div>
   </div>
 
   <!-- Модальное окно генератора досье -->
-  <div id="dossierOverlay" class="dossier-overlay" aria-hidden="true">
+  <div class="dossier-backdrop" id="dossierBackdrop">
     <div class="dossier-modal">
-      <div class="modal-head">
-        <h2 class="modal-title"><span class="dot"></span> Генератор досье</h2>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="pill">DrosGraph Mini App</span>
-          <button id="closeDossierBtn" class="btn primary" type="button">← К графу</button>
-        </div>
+      <div class="dossier-top">
+        <h3>🗂 Генератор досье</h3>
+        <button class="btn primary" id="btnCloseDossier" type="button">← К графу</button>
       </div>
 
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" type="button" data-tab="tab-fio">ФИО</button>
-        <button class="tab-btn" type="button" data-tab="tab-dob">ДР</button>
-        <button class="tab-btn" type="button" data-tab="tab-address">Адрес</button>
-        <button class="tab-btn" type="button" data-tab="tab-passport">Паспорт</button>
-        <button class="tab-btn" type="button" data-tab="tab-snils">СНИЛС</button>
-        <button class="tab-btn" type="button" data-tab="tab-inn">ИНН</button>
-        <button class="tab-btn" type="button" data-tab="tab-tg">Telegram</button>
-        <button class="tab-btn" type="button" data-tab="tab-phone">Номер</button>
-        <button class="tab-btn" type="button" data-tab="tab-notes">Факты</button>
-        <button class="tab-btn" type="button" data-tab="tab-photo">Фото</button>
+      <div class="dossier-tabs" id="dossierTabs">
+        <button class="d-tab active" type="button" data-dtab="d-fio">ФИО</button>
+        <button class="d-tab" type="button" data-dtab="d-dob">ДР</button>
+        <button class="d-tab" type="button" data-dtab="d-address">Адрес</button>
+        <button class="d-tab" type="button" data-dtab="d-passport">Паспорт</button>
+        <button class="d-tab" type="button" data-dtab="d-snils">СНИЛС</button>
+        <button class="d-tab" type="button" data-dtab="d-inn">ИНН</button>
+        <button class="d-tab" type="button" data-dtab="d-tg">Telegram</button>
+        <button class="d-tab" type="button" data-dtab="d-phone">Номер</button>
+        <button class="d-tab" type="button" data-dtab="d-facts">Факты</button>
+        <button class="d-tab" type="button" data-dtab="d-photo">Фото</button>
       </div>
 
-      <div class="grid">
-        <div class="card">
-          <div class="tab-panel active" id="tab-fio">
+      <div class="dossier-grid">
+        <div class="d-card">
+          <div class="d-panel active" id="d-fio">
             <div>
-              <label for="fio">ФИО / Объект</label>
-              <input id="fio" type="text" placeholder="Например: Иванов Иван Иванович" />
+              <label for="dfFio">ФИО / Объект</label>
+              <input id="dfFio" type="text" placeholder="Например: Иванов Иван Иванович" />
             </div>
             <div>
-              <label for="status">Статус</label>
-              <select id="status">
+              <label for="dfStatus">Статус</label>
+              <select id="dfStatus">
                 <option value="Активно">Активно</option>
                 <option value="На проверке">На проверке</option>
                 <option value="Приоритет">Приоритет</option>
@@ -519,606 +875,1314 @@
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-dob">
+          <div class="d-panel" id="d-dob">
             <div>
-              <label for="dob">Дата рождения (ДР)</label>
-              <input id="dob" type="date" />
+              <label for="dfDob">Дата рождения (ДР)</label>
+              <input id="dfDob" type="date" />
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-address">
+          <div class="d-panel" id="d-address">
             <div>
-              <label for="address">Адрес проживания / регистрации / локация</label>
-              <input id="address" type="text" placeholder="Например: г. Москва, ул. Маковая, д. 13" />
+              <label for="dfAddress">Адрес</label>
+              <input id="dfAddress" type="text" placeholder="Адрес проживания / регистрации / локация" />
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-passport">
+          <div class="d-panel" id="d-passport">
             <div>
-              <label for="passport">Паспортные данные</label>
-              <input id="passport" type="text" placeholder="Например: 45 12 345678, выдан 01.01.2020" />
+              <label for="dfPassport">Паспорт</label>
+              <input id="dfPassport" type="text" placeholder="Серия, номер, кем и когда выдан" />
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-snils">
+          <div class="d-panel" id="d-snils">
             <div>
-              <label for="snils">СНИЛС</label>
-              <input id="snils" type="text" placeholder="Например: 123-456-789 01" />
+              <label for="dfSnils">СНИЛС</label>
+              <input id="dfSnils" type="text" placeholder="123-456-789 00" />
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-inn">
+          <div class="d-panel" id="d-inn">
             <div>
-              <label for="inn">ИНН</label>
-              <input id="inn" type="text" placeholder="Например: 770102030405" />
+              <label for="dfInn">ИНН</label>
+              <input id="dfInn" type="text" placeholder="123456789012" />
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-tg">
+          <div class="d-panel" id="d-tg">
             <div>
-              <label for="tg">Telegram (@username / ID)</label>
-              <input id="tg" type="text" placeholder="Например: @ivanov или ID 123456789" />
+              <label for="dfTg">Telegram</label>
+              <input id="dfTg" type="text" placeholder="@username или ID" />
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-phone">
+          <div class="d-panel" id="d-phone">
             <div>
-              <label for="phone">Номер телефона</label>
-              <input id="phone" type="text" placeholder="Например: +7 (999) 451-03-10" />
+              <label for="dfPhone">Номер</label>
+              <input id="dfPhone" type="text" placeholder="+7 (999) 000-00-00" />
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-notes">
+          <div class="d-panel" id="d-facts">
             <div>
-              <label for="notes">Факты и заметки (каждая строка — пункт)</label>
-              <textarea id="notes" placeholder="Впиши факты, связи или заметки — каждая строка станет пунктом досье."></textarea>
+              <label for="dfFacts">Факты (каждая строка — пункт)</label>
+              <textarea id="dfFacts" rows="5" placeholder="Впиши факты или заметки построчно"></textarea>
             </div>
           </div>
 
-          <div class="tab-panel" id="tab-photo">
-            <div class="photo-box">
-              <label for="photoInput">Загрузить фото в досье</label>
-              <input id="photoInput" type="file" accept="image/*" />
-              <img id="photoPreview" class="photo-thumb" alt="Превью фото" />
-              <button class="btn" type="button" id="removePhotoBtn">Удалить фото</button>
+          <div class="d-panel" id="d-photo">
+            <div class="photo-box" style="margin-bottom:0;">
+              <div class="photo-preview" id="dPhotoBox">📷</div>
+              <div class="photo-actions">
+                <button type="button" class="btn" id="btnPickDossierPhoto">Загрузить фото</button>
+                <button type="button" class="btn" id="btnClearDossierPhoto">Убрать</button>
+              </div>
             </div>
           </div>
 
-          <div class="btns">
-            <button class="btn primary" type="button" id="buildBtn">Сформировать досье</button>
-            <button class="btn" type="button" id="resetBtn">Очистить</button>
+          <div class="modal-actions" style="justify-content:flex-start;">
+            <button class="btn primary" id="btnBuildDossier" type="button">Сформировать</button>
+            <button class="btn" id="btnResetDossier" type="button">Очистить</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="dossier-sheet" id="dossierSheet">
-            <div class="sheet-head">
-              <div style="display:flex; gap:12px; align-items:flex-start;">
-                <img id="outPhoto" class="sheet-avatar" alt="Фото объекта" />
+        <div class="d-card">
+          <div class="d-sheet">
+            <div class="d-sheet-head">
+              <div style="display:flex; gap:10px; align-items:flex-start;">
+                <img id="doutAvatar" class="d-avatar" alt="Фото" />
                 <div>
-                  <h3 class="sheet-title" id="outFio">ДОСЬЕ: Не заполнено</h3>
-                  <div class="sheet-sub" id="outCreated">Сформировано: —</div>
+                  <h4 class="d-sheet-title" id="doutFio">ДОСЬЕ: Не заполнено</h4>
+                  <div class="d-sheet-sub" id="doutDate">—</div>
                 </div>
               </div>
-              <span class="badge-status" id="outStatus">Активно</span>
+              <span class="d-badge" id="doutStatus">Активно</span>
             </div>
 
-            <div class="kv-grid">
-              <div class="kv-item"><div class="kv-label">ДР</div><div class="kv-val" id="outDob">—</div></div>
-              <div class="kv-item"><div class="kv-label">Номер</div><div class="kv-val" id="outPhone">—</div></div>
-              <div class="kv-item"><div class="kv-label">Telegram</div><div class="kv-val" id="outTg">—</div></div>
-              <div class="kv-item"><div class="kv-label">ИНН</div><div class="kv-val" id="outInn">—</div></div>
-              <div class="kv-item"><div class="kv-label">СНИЛС</div><div class="kv-val" id="outSnils">—</div></div>
-              <div class="kv-item"><div class="kv-label">Паспорт</div><div class="kv-val" id="outPassport">—</div></div>
-              <div class="kv-item" style="grid-column: 1 / -1;"><div class="kv-label">Адрес</div><div class="kv-val" id="outAddress">—</div></div>
+            <div class="d-kv-grid">
+              <div class="d-kv"><div class="d-kv-lbl">ДР</div><div class="d-kv-val" id="doutDob">—</div></div>
+              <div class="d-kv"><div class="d-kv-lbl">Номер</div><div class="d-kv-val" id="doutPhone">—</div></div>
+              <div class="d-kv"><div class="d-kv-lbl">Telegram</div><div class="d-kv-val" id="doutTg">—</div></div>
+              <div class="d-kv"><div class="d-kv-lbl">ИНН</div><div class="d-kv-val" id="doutInn">—</div></div>
+              <div class="d-kv"><div class="d-kv-lbl">СНИЛС</div><div class="d-kv-val" id="doutSnils">—</div></div>
+              <div class="d-kv"><div class="d-kv-lbl">Паспорт</div><div class="d-kv-val" id="doutPassport">—</div></div>
+              <div class="d-kv" style="grid-column:1/-1;"><div class="d-kv-lbl">Адрес</div><div class="d-kv-val" id="doutAddress">—</div></div>
             </div>
 
-            <div class="notes-box">
-              <h3>Сведения и факты</h3>
-              <ul id="outNotes">
-                <li>Заполни вкладки и нажми «Сформировать досье».</li>
-              </ul>
+            <div class="d-notes">
+              <div class="d-kv-lbl" style="color:#e9d5ff; font-weight:700;">Факты</div>
+              <ul id="doutFacts"><li>Заполни вкладки и нажми «Сформировать».</li></ul>
             </div>
           </div>
 
-          <div class="btns">
-            <button class="btn" type="button" id="copyBtn">Скопировать текст</button>
-            <button class="btn" type="button" id="saveHtmlBtn">Скачать .HTML</button>
-            <button class="btn" type="button" id="saveTxtBtn">Скачать .TXT</button>
-            <button class="btn primary" type="button" id="sendBotBtn" style="display:none;">Отправить в бота</button>
+          <div class="modal-actions" style="justify-content:flex-start;">
+            <button class="btn" id="btnCopyDossier" type="button">Копировать</button>
+            <button class="btn" id="btnHtmlDossier" type="button">.HTML</button>
+            <button class="btn" id="btnTxtDossier" type="button">.TXT</button>
+            <button class="btn primary" id="btnSendDossierBot" type="button">В бот</button>
           </div>
-          <div class="status-line" id="statusLine"></div>
+          <div class="d-status" id="dStatus"></div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tgApp) {
-      tgApp.ready();
-      tgApp.expand();
-    }
-
-    /* --- Логика графа --- */
-    const STORAGE_KEY = "drosgraph_nodes_v1";
-    const edgesLayer = document.getElementById("edgesLayer");
-    const nodesLayer = document.getElementById("nodesLayer");
-    const addNodeBtn = document.getElementById("addNodeBtn");
-    const linkModeBtn = document.getElementById("linkModeBtn");
-    const clearGraphBtn = document.getElementById("clearGraphBtn");
-
-    let graphState = loadGraph();
-    let linkMode = false;
-    let linkSourceId = null;
-    let draggingNodeId = null;
-
-    function defaultGraph() {
-      return {
-        nodes: [
-          { id: "n1", label: "Объект #1", x: 420, y: 340 },
-          { id: "n2", label: "Контакт / Связь", x: 740, y: 340 },
-        ],
-        edges: [{ from: "n1", to: "n2" }],
-      };
-    }
-
-    function loadGraph() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultGraph();
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return parsed;
-      } catch (_) {}
-      return defaultGraph();
-    }
-
-    function saveGraph() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(graphState));
-      } catch (_) {}
-    }
-
-    function getSvgPoint(evt) {
-      const svg = document.getElementById("graphSvg");
-      const pt = svg.createSVGPoint();
-      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-      pt.x = clientX;
-      pt.y = clientY;
-      return pt.matrixTransform(svg.getScreenCTM().inverse());
-    }
-
-    function renderGraph() {
-      edgesLayer.innerHTML = "";
-      nodesLayer.innerHTML = "";
-
-      const nodeMap = new Map(graphState.nodes.map((n) => [n.id, n]));
-
-      for (const edge of graphState.edges) {
-        const a = nodeMap.get(edge.from);
-        const b = nodeMap.get(edge.to);
-        if (!a || !b) continue;
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("x1", a.x);
-        line.setAttribute("y1", a.y);
-        line.setAttribute("x2", b.x);
-        line.setAttribute("y2", b.y);
-        line.setAttribute("stroke", "#8b5cf6");
-        line.setAttribute("stroke-width", "2.5");
-        line.setAttribute("stroke-opacity", "0.75");
-        edgesLayer.appendChild(line);
-      }
-
-      for (const node of graphState.nodes) {
-        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
-        g.style.cursor = "grab";
-
-        const isSelected = linkSourceId === node.id;
-        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        rect.setAttribute("x", "-78");
-        rect.setAttribute("y", "-24");
-        rect.setAttribute("width", "156");
-        rect.setAttribute("height", "48");
-        rect.setAttribute("rx", "14");
-        rect.setAttribute("fill", isSelected ? "#2e2250" : "#1b162b");
-        rect.setAttribute("stroke", isSelected ? "#c084fc" : "#5b4591");
-        rect.setAttribute("stroke-width", isSelected ? "2.5" : "1.8");
-        g.appendChild(rect);
-
-        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute("text-anchor", "middle");
-        text.setAttribute("dominant-baseline", "central");
-        text.setAttribute("fill", "#f3f0ff");
-        text.setAttribute("font-size", "13");
-        text.setAttribute("font-weight", "600");
-        text.textContent = node.label;
-        g.appendChild(text);
-
-        const onPointerDown = (e) => {
-          e.stopPropagation();
-          if (linkMode) {
-            if (!linkSourceId) {
-              linkSourceId = node.id;
-            } else if (linkSourceId !== node.id) {
-              const exists = graphState.edges.some(
-                (ed) =>
-                  (ed.from === linkSourceId && ed.to === node.id) ||
-                  (ed.from === node.id && ed.to === linkSourceId)
-              );
-              if (!exists) {
-                graphState.edges.push({ from: linkSourceId, to: node.id });
-                saveGraph();
-              }
-              linkSourceId = null;
-            } else {
-              linkSourceId = null;
-            }
-            renderGraph();
-            return;
-          }
-          draggingNodeId = node.id;
-        };
-
-        g.addEventListener("mousedown", onPointerDown);
-        g.addEventListener("touchstart", onPointerDown, { passive: false });
-
-        g.addEventListener("dblclick", (e) => {
-          e.stopPropagation();
-          const nextName = prompt("Название узла:", node.label);
-          if (nextName && nextName.trim()) {
-            node.label = nextName.trim().slice(0, 32);
-            saveGraph();
-            renderGraph();
-          }
-        });
-
-        nodesLayer.appendChild(g);
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (typeof tg.disableVerticalSwipes === "function") {
+        tg.disableVerticalSwipes();
       }
     }
 
-    function onPointerMove(e) {
-      if (!draggingNodeId) return;
-      const pt = getSvgPoint(e);
-      const target = graphState.nodes.find((n) => n.id === draggingNodeId);
-      if (!target) return;
-      target.x = Math.max(90, Math.min(1110, pt.x));
-      target.y = Math.max(40, Math.min(760, pt.y));
-      renderGraph();
-    }
-
-    function onPointerUp() {
-      if (draggingNodeId) {
-        draggingNodeId = null;
-        saveGraph();
-      }
-    }
-
-    window.addEventListener("mousemove", onPointerMove);
-    window.addEventListener("touchmove", onPointerMove, { passive: false });
-    window.addEventListener("mouseup", onPointerUp);
-    window.addEventListener("touchend", onPointerUp);
-
-    addNodeBtn.addEventListener("click", () => {
-      const idx = graphState.nodes.length + 1;
-      graphState.nodes.push({
-        id: "n_" + Date.now() + "_" + idx,
-        label: "Узел #" + idx,
-        x: 260 + ((idx * 110) % 620),
-        y: 220 + ((idx * 85) % 360),
-      });
-      saveGraph();
-      renderGraph();
-    });
-
-    linkModeBtn.addEventListener("click", () => {
-      linkMode = !linkMode;
-      linkSourceId = null;
-      linkModeBtn.classList.toggle("active", linkMode);
-      linkModeBtn.textContent = linkMode ? "Связь: вкл" : "Связь: выкл";
-      renderGraph();
-    });
-
-    clearGraphBtn.addEventListener("click", () => {
-      graphState = { nodes: [], edges: [] };
-      linkSourceId = null;
-      saveGraph();
-      renderGraph();
-    });
-
-    renderGraph();
-
-    /* --- Модалка и генератор досье --- */
-    const dossierOverlay = document.getElementById("dossierOverlay");
-    const openDossierBtn = document.getElementById("openDossierBtn");
-    const closeDossierBtn = document.getElementById("closeDossierBtn");
-
-    openDossierBtn.addEventListener("click", () => {
-      dossierOverlay.classList.add("open");
-      dossierOverlay.setAttribute("aria-hidden", "false");
-    });
-
-    closeDossierBtn.addEventListener("click", () => {
-      dossierOverlay.classList.remove("open");
-      dossierOverlay.setAttribute("aria-hidden", "true");
-    });
-
-    dossierOverlay.addEventListener("click", (e) => {
-      if (e.target === dossierOverlay) {
-        dossierOverlay.classList.remove("open");
-        dossierOverlay.setAttribute("aria-hidden", "true");
-      }
-    });
-
-    let photoDataUrl = "";
-    const tabBtns = document.querySelectorAll(".tab-btn");
-    const tabPanels = document.querySelectorAll(".tab-panel");
-
-    tabBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const targetId = btn.dataset.tab;
-        tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
-        tabPanels.forEach((p) => p.classList.toggle("active", p.id === targetId));
-      });
-    });
-
-    const fields = {
-      fio: document.getElementById("fio"),
-      status: document.getElementById("status"),
-      dob: document.getElementById("dob"),
-      address: document.getElementById("address"),
-      passport: document.getElementById("passport"),
-      snils: document.getElementById("snils"),
-      inn: document.getElementById("inn"),
-      tg: document.getElementById("tg"),
-      phone: document.getElementById("phone"),
-      notes: document.getElementById("notes"),
+    const NODE_TYPES = {
+      doc:    { name: "Запись",   tag: "DOC",    color: "#475569", border: "#94a3b8", glyph: "📄" },
+      person: { name: "Профиль",  tag: "USER",   color: "#2563eb", border: "#60a5fa", glyph: "👤" },
+      photo:  { name: "Фото",     tag: "PHOTO",  color: "#9333ea", border: "#c084fc", glyph: "📷" },
+      phone:  { name: "Телефон",  tag: "PHONE",  color: "#16a34a", border: "#4ade80", glyph: "📞" },
+      mail:   { name: "Почта",    tag: "MAIL",   color: "#d97706", border: "#fbbf24", glyph: "✉️" },
+      geo:    { name: "Адрес",    tag: "GEO",    color: "#7e22ce", border: "#e879f9", glyph: "📍" },
+      web:    { name: "Ссылка",   tag: "WEB",    color: "#0284c7", border: "#38bdf8", glyph: "🌐" }
     };
 
-    const photoInputEl = document.getElementById("photoInput");
-    const photoPreviewEl = document.getElementById("photoPreview");
-    const outPhotoEl = document.getElementById("outPhoto");
-    const outFioEl = document.getElementById("outFio");
-    const outCreatedEl = document.getElementById("outCreated");
-    const outStatusEl = document.getElementById("outStatus");
-    const outDobEl = document.getElementById("outDob");
-    const outPhoneEl = document.getElementById("outPhone");
-    const outTgEl = document.getElementById("outTg");
-    const outInnEl = document.getElementById("outInn");
-    const outSnilsEl = document.getElementById("outSnils");
-    const outPassportEl = document.getElementById("outPassport");
-    const outAddressEl = document.getElementById("outAddress");
-    const outNotesEl = document.getElementById("outNotes");
-    const statusLineEl = document.getElementById("statusLine");
-    const sendBotBtn = document.getElementById("sendBotBtn");
+    const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : "local_user";
+    const DEVICE_STORAGE_KEY = `drosgraph_device_v3_${tgUserId}`;
 
-    if (tgApp && tgApp.initData) {
-      sendBotBtn.style.display = "inline-block";
+    function sanitizeText(val, fallback = "Блок") {
+      if (typeof val !== "string") return fallback;
+      const cleaned = val.replace(/\uFFFD/g, "").trim();
+      return cleaned || fallback;
     }
 
-    function formatDob(val) {
-      if (!val) return "—";
-      const parts = val.split("-");
-      if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
-      return val;
+    function createDefaultPage(index = 1, title = "Основная") {
+      return {
+        id: "p_" + Date.now().toString(36) + "_" + index,
+        title,
+        view: { x: 0, y: 0, scale: 1 },
+        selectedId: "b1",
+        nodes: [
+          { id: "b1", type: "doc", label: "Старт", x: 195, y: 310 }
+        ],
+        edges: []
+      };
     }
 
-    function parseLines(text) {
-      return text
-        .split(/\r?\n/)
-        .map((s) => s.replace(/^[\s•\-*—–]+/, "").trim())
-        .filter(Boolean);
+    function loadDeviceStore() {
+      try {
+        const raw = localStorage.getItem(DEVICE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+            parsed.pages.forEach((p, idx) => {
+              p.title = sanitizeText(p.title, `Страница ${idx + 1}`);
+              p.nodes = Array.isArray(p.nodes) ? p.nodes.map(n => ({
+                ...n,
+                label: sanitizeText(n.label, NODE_TYPES[n.type]?.name || "Блок")
+              })) : [];
+              p.edges = Array.isArray(p.edges) ? p.edges : [];
+            });
+            return {
+              currentIndex: Math.max(0, Math.min(parsed.pages.length - 1, parsed.currentIndex || 0)),
+              pages: parsed.pages
+            };
+          }
+        }
+      } catch {}
+      return {
+        currentIndex: 0,
+        pages: [createDefaultPage(1, "Основная")]
+      };
     }
 
-    function setPhoto(dataUrl) {
-      photoDataUrl = dataUrl || "";
-      if (photoDataUrl) {
-        photoPreviewEl.src = photoDataUrl;
-        photoPreviewEl.classList.add("visible");
-        outPhotoEl.src = photoDataUrl;
-        outPhotoEl.classList.add("visible");
-      } else {
-        photoPreviewEl.removeAttribute("src");
-        photoPreviewEl.classList.remove("visible");
-        outPhotoEl.removeAttribute("src");
-        outPhotoEl.classList.remove("visible");
+    let store = loadDeviceStore();
+
+    function getCurrentPage() {
+      return store.pages[store.currentIndex] || store.pages[0];
+    }
+
+    function saveDeviceStore() {
+      try {
+        const page = getCurrentPage();
+        if (page) {
+          page.view = { ...view };
+          page.selectedId = selectedId;
+        }
+        localStorage.setItem(DEVICE_STORAGE_KEY, JSON.stringify(store));
+      } catch {}
+    }
+
+    const stage = document.getElementById("stage");
+    const canvas = document.getElementById("graphCanvas");
+    const ctx = canvas.getContext("2d");
+    const statusPill = document.getElementById("statusPill");
+    const pageIndicator = document.getElementById("pageIndicator");
+    const searchInput = document.getElementById("searchInput");
+    const fileInput = document.getElementById("fileInput");
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalInput = document.getElementById("modalInput");
+    const modalPhotoPreview = document.getElementById("modalPhotoPreview");
+    const pageModalBackdrop = document.getElementById("pageModalBackdrop");
+    const pageNameInput = document.getElementById("pageNameInput");
+
+    let view = { ...(getCurrentPage().view || { x: 0, y: 0, scale: 1 }) };
+    let selectedId = getCurrentPage().selectedId || (getCurrentPage().nodes[0]?.id ?? null);
+    let linkMode = false;
+    let linkSourceId = null;
+    let dragArrowToWorld = null;
+    let searchQuery = "";
+    let editingNodeId = null;
+    let editingType = "doc";
+    let editingPhoto = null;
+    let editingPhotoRatio = 1.25;
+    let filePickTarget = "new";
+
+    const imageCache = new Map();
+    const pointers = new Map();
+    let dragNode = null;
+    let panStart = null;
+    let pinchStart = null;
+    let holdTimer = null;
+    let dirty = true;
+
+    function getCachedImage(dataUrl) {
+      if (!dataUrl) return null;
+      if (imageCache.has(dataUrl)) return imageCache.get(dataUrl);
+      const img = new Image();
+      img.onload = () => requestDraw();
+      img.src = dataUrl;
+      imageCache.set(dataUrl, img);
+      return img;
+    }
+
+    function hydratePageImages(page) {
+      if (!page?.nodes) return;
+      page.nodes.forEach(n => {
+        if (n.photo) getCachedImage(n.photo);
+      });
+    }
+
+    hydratePageImages(getCurrentPage());
+
+    function readPhotoAsCard(file, maxW = 480, maxH = 360, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+            const w = Math.max(1, Math.round(img.width * ratio));
+            const h = Math.max(1, Math.round(img.height * ratio));
+            const off = document.createElement("canvas");
+            off.width = w;
+            off.height = h;
+            const octx = off.getContext("2d");
+            octx.drawImage(img, 0, 0, w, h);
+            resolve({
+              dataUrl: off.toDataURL("image/jpeg", quality),
+              ratio: w / h
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function clearHoldTimer() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
       }
     }
 
-    photoInputEl.addEventListener("change", () => {
-      const file = photoInputEl.files && photoInputEl.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setPhoto(reader.result);
-          renderSheet();
-          statusLineEl.textContent = "Фото добавлено в досье.";
-        }
+    function getUpwardSpawnPos() {
+      const page = getCurrentPage();
+      const anchor = page.nodes.find(n => n.id === selectedId);
+      if (anchor) {
+        return {
+          x: anchor.x + (Math.random() * 90 - 45),
+          y: anchor.y - 108
+        };
+      }
+      const bottomPart = screenToWorld((stage.clientWidth || 390) / 2, (stage.clientHeight || 500) * 0.72);
+      return {
+        x: bottomPart.x + (Math.random() * 80 - 40),
+        y: bottomPart.y
       };
-      reader.readAsDataURL(file);
+    }
+
+    function createBlockAt(wx, wy, type = "doc", photoObj = null, customLabel = null, autoOpen = true) {
+      const page = getCurrentPage();
+      const id = "b_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5);
+      const node = {
+        id,
+        type,
+        label: sanitizeText(customLabel, NODE_TYPES[type]?.name || "Блок"),
+        x: Math.round(wx),
+        y: Math.round(wy)
+      };
+      if (photoObj?.dataUrl) {
+        node.photo = photoObj.dataUrl;
+        node.photoRatio = photoObj.ratio || 1.25;
+        getCachedImage(photoObj.dataUrl);
+      }
+      page.nodes.push(node);
+      selectedId = id;
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
+      if (autoOpen) openEditModal(id);
+      return node;
+    }
+
+    function switchToPage(nextIndex) {
+      if (nextIndex < 0 || nextIndex >= store.pages.length) return;
+      saveDeviceStore();
+      store.currentIndex = nextIndex;
+      const page = getCurrentPage();
+      view = { ...(page.view || { x: 0, y: 0, scale: 1 }) };
+      selectedId = page.selectedId || (page.nodes[0]?.id ?? null);
+      linkSourceId = null;
+      dragArrowToWorld = null;
+      hydratePageImages(page);
+      document.getElementById("btnZoomReset").textContent = `${Math.round((view.scale || 1) * 100)}%`;
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
+    }
+
+    function requestDraw() {
+      dirty = true;
+    }
+
+    function resizeCanvas() {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      requestDraw();
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - view.x) / view.scale,
+        y: (sy - view.y) / view.scale
+      };
+    }
+
+    function getPhotoCardSize(node) {
+      const baseH = 88;
+      const ratio = Math.max(0.7, Math.min(1.85, node.photoRatio || 1.25));
+      return {
+        w: Math.round(baseH * ratio),
+        h: baseH
+      };
+    }
+
+    function getNodeEdgeOffset(node, dx, dy) {
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      if (node.photo) {
+        const { w, h } = getPhotoCardSize(node);
+        const hw = w / 2 + 3;
+        const hh = h / 2 + 3;
+        const tx = Math.abs(ux) > 1e-4 ? hw / Math.abs(ux) : Infinity;
+        const ty = Math.abs(uy) > 1e-4 ? hh / Math.abs(uy) : Infinity;
+        return Math.min(tx, ty);
+      }
+      return 25;
+    }
+
+    function findNodeAtWorld(wx, wy) {
+      const nodes = getCurrentPage().nodes;
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        if (n.photo) {
+          const { w, h } = getPhotoCardSize(n);
+          if (Math.abs(wx - n.x) <= w / 2 + 6 && Math.abs(wy - n.y) <= h / 2 + 6) {
+            return n;
+          }
+        } else {
+          if (Math.hypot(wx - n.x, wy - n.y) <= 26) {
+            return n;
+          }
+        }
+      }
+      return null;
+    }
+
+    function setZoom(newScale, anchorScreenX, anchorScreenY) {
+      const rect = stage.getBoundingClientRect();
+      const ax = anchorScreenX ?? rect.width / 2;
+      const ay = anchorScreenY ?? rect.height / 2;
+      const clamped = Math.max(0.35, Math.min(2.6, +newScale.toFixed(2)));
+      const before = screenToWorld(ax, ay);
+      view.scale = clamped;
+      view.x = ax - before.x * view.scale;
+      view.y = ay - before.y * view.scale;
+      document.getElementById("btnZoomReset").textContent = `${Math.round(view.scale * 100)}%`;
+      saveDeviceStore();
+      requestDraw();
+    }
+
+    function updateStatus() {
+      const page = getCurrentPage();
+      pageIndicator.textContent = `Стр ${store.currentIndex + 1}/${store.pages.length} · ${page.title || "Страница"}`;
+      if (linkMode) {
+        statusPill.textContent = linkSourceId ? "Тапни или веди стрелку" : "Выбери блок-источник";
+        statusPill.classList.add("link-active");
+      } else {
+        statusPill.textContent = `На устройстве · ${page.nodes.length} бл / ${page.edges.length} св`;
+        statusPill.classList.remove("link-active");
+      }
+    }
+
+    function drawArrowCurve(x1, y1, x2, y2, curveSign = 1, color = "rgba(192, 132, 252, 0.78)") {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dist;
+      const ny = dx / dist;
+      const curve = Math.min(44, dist * 0.2) * curveSign;
+      const cx = (x1 + x2) / 2 + nx * curve;
+      const cy = (y1 + y2) / 2 + ny * curve;
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+
+      const angle = Math.atan2(y2 - cy, x2 - cx);
+      const headLen = 8.5;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawRoundRect(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function draw() {
+      dirty = false;
+      const page = getCurrentPage();
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      const step = 24 * view.scale;
+      if (step >= 8) {
+        const ox = ((view.x % step) + step) % step;
+        const oy = ((view.y % step) + step) % step;
+        ctx.fillStyle = "rgba(192, 132, 252, 0.14)";
+        for (let x = ox; x < w; x += step) {
+          for (let y = oy; y < h; y += step) {
+            ctx.fillRect(x, y, 1.35, 1.35);
+          }
+        }
+      }
+
+      ctx.save();
+      ctx.translate(view.x, view.y);
+      ctx.scale(view.scale, view.scale);
+
+      const nodeMap = new Map(page.nodes.map(n => [n.id, n]));
+      const q = searchQuery.trim().toLowerCase();
+
+      page.edges.forEach((edge, idx) => {
+        const a = nodeMap.get(edge.from);
+        const b = nodeMap.get(edge.to);
+        if (!a || !b) return;
+
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const offA = getNodeEdgeOffset(a, dx, dy);
+        const offB = getNodeEdgeOffset(b, -dx, -dy);
+        const x1 = a.x + (dx / dist) * offA;
+        const y1 = a.y + (dy / dist) * offA;
+        const x2 = b.x - (dx / dist) * offB;
+        const y2 = b.y - (dy / dist) * offB;
+
+        drawArrowCurve(x1, y1, x2, y2, idx % 2 === 0 ? 1 : -1, "rgba(192, 132, 252, 0.78)");
+      });
+
+      if (linkMode && linkSourceId && dragArrowToWorld) {
+        const src = nodeMap.get(linkSourceId);
+        if (src) {
+          drawArrowCurve(src.x, src.y, dragArrowToWorld.x, dragArrowToWorld.y, 1, "#e879f9");
+        }
+      }
+
+      for (const node of page.nodes) {
+        const meta = NODE_TYPES[node.type] || NODE_TYPES.doc;
+        const matched = q && node.label.toLowerCase().includes(q);
+        const dimmed = q && !matched;
+        const isSelected = node.id === selectedId || (linkMode && node.id === linkSourceId);
+
+        ctx.globalAlpha = dimmed ? 0.25 : 1;
+
+        const img = node.photo ? getCachedImage(node.photo) : null;
+        let labelOffsetY = 26;
+
+        if (img && img.complete && img.naturalWidth > 0) {
+          const card = getPhotoCardSize(node);
+          const rx = node.x - card.w / 2;
+          const ry = node.y - card.h / 2;
+          labelOffsetY = card.h / 2 + 6;
+
+          if (isSelected || matched) {
+            drawRoundRect(rx - 4.5, ry - 4.5, card.w + 9, card.h + 9, 11);
+            ctx.strokeStyle = matched ? "#22c55e" : (node.id === linkSourceId ? "#e879f9" : "#ffffff");
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+          }
+
+          ctx.save();
+          drawRoundRect(rx, ry, card.w, card.h, 8);
+          ctx.clip();
+          ctx.drawImage(img, rx, ry, card.w, card.h);
+          ctx.restore();
+
+          drawRoundRect(rx, ry, card.w, card.h, 8);
+          ctx.strokeStyle = meta.border || "rgba(192, 132, 252, 0.55)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else {
+          const radius = 21;
+          if (isSelected || matched) {
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, radius + 4.5, 0, Math.PI * 2);
+            ctx.strokeStyle = matched ? "#22c55e" : (node.id === linkSourceId ? "#e879f9" : "#ffffff");
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = meta.color;
+          ctx.fill();
+
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = meta.border || "rgba(255,255,255,0.35)";
+          ctx.stroke();
+
+          ctx.font = "17px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(meta.glyph, node.x, node.y + 0.5);
+        }
+
+        const tagText = `${meta.tag} · ${node.label}`;
+        ctx.font = "11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+        const textW = Math.min(188, ctx.measureText(tagText).width + 14);
+        const boxY = node.y + labelOffsetY;
+
+        drawRoundRect(node.x - textW / 2, boxY, textW, 20, 6);
+        ctx.fillStyle = "rgba(12, 15, 24, 0.9)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(tagText, node.x, boxY + 10.5, 174);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    function loop() {
+      if (dirty) draw();
+      requestAnimationFrame(loop);
+    }
+
+    stage.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      clearHoldTimer();
+      const rect = stage.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      pointers.set(e.pointerId, { x: sx, y: sy });
+
+      if (pointers.size === 2) {
+        dragNode = null;
+        panStart = null;
+        dragArrowToWorld = null;
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        pinchStart = { dist, scale: view.scale, midX, midY };
+        return;
+      }
+
+      const world = screenToWorld(sx, sy);
+      const hit = findNodeAtWorld(world.x, world.y);
+      const page = getCurrentPage();
+
+      if (hit) {
+        if (linkMode) {
+          if (!linkSourceId) {
+            linkSourceId = hit.id;
+            selectedId = hit.id;
+            dragArrowToWorld = { x: world.x, y: world.y };
+            updateStatus();
+            requestDraw();
+            return;
+          }
+          if (linkSourceId !== hit.id) {
+            const exists = page.edges.some(ed => ed.from === linkSourceId && ed.to === hit.id);
+            if (!exists) {
+              page.edges.push({ from: linkSourceId, to: hit.id });
+              saveDeviceStore();
+            }
+            linkSourceId = null;
+            dragArrowToWorld = null;
+            linkMode = false;
+            document.getElementById("btnLinkMode").classList.remove("active");
+            updateStatus();
+            requestDraw();
+            return;
+          }
+        }
+
+        const wasSelected = selectedId === hit.id;
+        selectedId = hit.id;
+        dragNode = {
+          id: hit.id,
+          dx: world.x - hit.x,
+          dy: world.y - hit.y,
+          moved: false,
+          wasSelected
+        };
+        requestDraw();
+      } else {
+        if (linkMode && linkSourceId) {
+          dragArrowToWorld = { x: world.x, y: world.y };
+          requestDraw();
+          return;
+        }
+
+        panStart = { sx, sy, ox: view.x, oy: view.y, moved: false, wx: world.x, wy: world.y };
+        holdTimer = setTimeout(() => {
+          if (panStart && !panStart.moved && pointers.size === 1) {
+            const targetWx = panStart.wx;
+            const targetWy = panStart.wy;
+            panStart = null;
+            createBlockAt(targetWx, targetWy, "doc", null, null, true);
+          }
+        }, 450);
+      }
     });
 
-    document.getElementById("removePhotoBtn").addEventListener("click", () => {
-      photoInputEl.value = "";
-      setPhoto("");
-      renderSheet();
-      statusLineEl.textContent = "Фото удалено.";
+    stage.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      e.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      pointers.set(e.pointerId, { x: sx, y: sy });
+
+      if (pointers.size === 2 && pinchStart) {
+        clearHoldTimer();
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        const nextScale = pinchStart.scale * (dist / pinchStart.dist);
+        setZoom(nextScale, midX, midY);
+        view.x += midX - pinchStart.midX;
+        view.y += midY - pinchStart.midY;
+        pinchStart.midX = midX;
+        pinchStart.midY = midY;
+        requestDraw();
+        return;
+      }
+
+      if (linkMode && linkSourceId) {
+        dragArrowToWorld = screenToWorld(sx, sy);
+        requestDraw();
+        return;
+      }
+
+      if (dragNode) {
+        const node = getCurrentPage().nodes.find(n => n.id === dragNode.id);
+        if (!node) return;
+        const world = screenToWorld(sx, sy);
+        const nx = world.x - dragNode.dx;
+        const ny = world.y - dragNode.dy;
+        if (Math.hypot(nx - node.x, ny - node.y) > 3) dragNode.moved = true;
+        node.x = nx;
+        node.y = ny;
+        requestDraw();
+        return;
+      }
+
+      if (panStart) {
+        const dx = sx - panStart.sx;
+        const dy = sy - panStart.sy;
+        if (Math.hypot(dx, dy) > 6) {
+          panStart.moved = true;
+          clearHoldTimer();
+        }
+        view.x = panStart.ox + dx;
+        view.y = panStart.oy + dy;
+        requestDraw();
+      }
     });
 
-    function renderSheet() {
-      const fioVal = fields.fio.value.trim() || "Не заполнено";
-      outFioEl.textContent = `ДОСЬЕ: ${fioVal}`;
-      outCreatedEl.textContent = `Сформировано: ${new Date().toLocaleString("ru-RU")}`;
-      outStatusEl.textContent = fields.status.value;
-      outDobEl.textContent = formatDob(fields.dob.value);
-      outPhoneEl.textContent = fields.phone.value.trim() || "—";
-      outTgEl.textContent = fields.tg.value.trim() || "—";
-      outInnEl.textContent = fields.inn.value.trim() || "—";
-      outSnilsEl.textContent = fields.snils.value.trim() || "—";
-      outPassportEl.textContent = fields.passport.value.trim() || "—";
-      outAddressEl.textContent = fields.address.value.trim() || "—";
+    function endPointer(e) {
+      clearHoldTimer();
+      const rect = stage.getBoundingClientRect();
+      const sx = (e.clientX ?? 0) - rect.left;
+      const sy = (e.clientY ?? 0) - rect.top;
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchStart = null;
+      const page = getCurrentPage();
 
-      const lines = parseLines(fields.notes.value);
-      outNotesEl.innerHTML = "";
-      const items = lines.length ? lines : ["Сведения не добавлены."];
-      for (const line of items) {
+      if (linkMode && linkSourceId) {
+        const world = screenToWorld(sx, sy);
+        const dropTarget = findNodeAtWorld(world.x, world.y);
+        if (dropTarget && dropTarget.id !== linkSourceId) {
+          const exists = page.edges.some(ed => ed.from === linkSourceId && ed.to === dropTarget.id);
+          if (!exists) {
+            page.edges.push({ from: linkSourceId, to: dropTarget.id });
+            saveDeviceStore();
+          }
+          linkSourceId = null;
+          dragArrowToWorld = null;
+          linkMode = false;
+          document.getElementById("btnLinkMode").classList.remove("active");
+          updateStatus();
+          requestDraw();
+          return;
+        }
+        dragArrowToWorld = null;
+        requestDraw();
+      }
+
+      if (dragNode) {
+        if (!dragNode.moved && dragNode.wasSelected && !linkMode) {
+          openEditModal(dragNode.id);
+        }
+        saveDeviceStore();
+        dragNode = null;
+      }
+
+      if (panStart && panStart.moved) {
+        saveDeviceStore();
+      }
+      panStart = null;
+    }
+
+    stage.addEventListener("pointerup", endPointer);
+    stage.addEventListener("pointercancel", endPointer);
+
+    stage.addEventListener("dblclick", (e) => {
+      const rect = stage.getBoundingClientRect();
+      const world = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      const hit = findNodeAtWorld(world.x, world.y);
+      if (hit) openEditModal(hit.id);
+    });
+
+    stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      setZoom(view.scale * factor, e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+
+    document.getElementById("btnPrevPage").addEventListener("click", () => {
+      switchToPage(store.currentIndex - 1);
+    });
+
+    document.getElementById("btnNextPage").addEventListener("click", () => {
+      switchToPage(store.currentIndex + 1);
+    });
+
+    document.getElementById("btnNewPage").addEventListener("click", () => {
+      saveDeviceStore();
+      const num = store.pages.length + 1;
+      const newPage = createDefaultPage(num, `Страница ${num}`);
+      store.pages.push(newPage);
+      store.currentIndex = store.pages.length - 1;
+      view = { x: 0, y: 0, scale: 1 };
+      selectedId = newPage.nodes[0]?.id || null;
+      document.getElementById("btnZoomReset").textContent = "100%";
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
+    });
+
+    document.getElementById("btnDelPage").addEventListener("click", () => {
+      if (store.pages.length <= 1) {
+        const fresh = createDefaultPage(1, "Основная");
+        store.pages = [fresh];
+        store.currentIndex = 0;
+        view = { x: 0, y: 0, scale: 1 };
+        selectedId = fresh.nodes[0]?.id || null;
+        saveDeviceStore();
+        updateStatus();
+        requestDraw();
+        return;
+      }
+      store.pages.splice(store.currentIndex, 1);
+      store.currentIndex = Math.max(0, Math.min(store.pages.length - 1, store.currentIndex));
+      const p = getCurrentPage();
+      view = { ...(p.view || { x: 0, y: 0, scale: 1 }) };
+      selectedId = p.selectedId || (p.nodes[0]?.id ?? null);
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
+    });
+
+    pageIndicator.addEventListener("click", () => {
+      pageNameInput.value = getCurrentPage().title || "";
+      pageModalBackdrop.classList.add("open");
+      pageNameInput.focus();
+    });
+
+    document.getElementById("pageModalCancel").addEventListener("click", () => {
+      pageModalBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("pageModalSave").addEventListener("click", () => {
+      const p = getCurrentPage();
+      p.title = sanitizeText(pageNameInput.value, `Страница ${store.currentIndex + 1}`);
+      saveDeviceStore();
+      updateStatus();
+      pageModalBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => setZoom(view.scale * 1.15));
+    document.getElementById("btnZoomOut").addEventListener("click", () => setZoom(view.scale * 0.85));
+    document.getElementById("btnZoomReset").addEventListener("click", () => {
+      view = { x: 0, y: 0, scale: 1 };
+      document.getElementById("btnZoomReset").textContent = "100%";
+      saveDeviceStore();
+      requestDraw();
+    });
+
+    document.getElementById("btnToggleDock").addEventListener("click", (e) => {
+      const dock = document.getElementById("dock");
+      dock.classList.toggle("collapsed");
+      e.currentTarget.textContent = dock.classList.contains("collapsed") ? "⌄" : "⌃";
+      resizeCanvas();
+    });
+
+    document.getElementById("btnQuickBlock").addEventListener("click", () => {
+      const pos = getUpwardSpawnPos();
+      createBlockAt(pos.x, pos.y, "doc", null, null, true);
+    });
+
+    document.querySelectorAll(".dock-btn[data-type]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.type;
+        const pos = getUpwardSpawnPos();
+        createBlockAt(pos.x, pos.y, type, null, null, true);
+      });
+    });
+
+    document.getElementById("btnAddPhoto").addEventListener("click", () => {
+      filePickTarget = "new";
+      fileInput.value = "";
+      fileInput.click();
+    });
+
+    document.getElementById("btnPickModalPhoto").addEventListener("click", () => {
+      filePickTarget = "modal";
+      fileInput.value = "";
+      fileInput.click();
+    });
+
+    document.getElementById("btnClearModalPhoto").addEventListener("click", () => {
+      editingPhoto = null;
+      renderModalPhotoPreview();
+    });
+
+    let dossierPhoto = "";
+
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const cardObj = await readPhotoAsCard(file, 480, 360, 0.85);
+        if (filePickTarget === "modal") {
+          editingPhoto = cardObj.dataUrl;
+          editingPhotoRatio = cardObj.ratio;
+          if (!modalInput.value.trim() || modalInput.value === "Фото") {
+            modalInput.value = sanitizeText(file.name, "Фото");
+          }
+          renderModalPhotoPreview();
+        } else if (filePickTarget === "dossier") {
+          dossierPhoto = cardObj.dataUrl;
+          renderDossierPhoto();
+          renderDossierSheet();
+          document.getElementById("dStatus").textContent = "Фото добавлено в досье.";
+        } else {
+          const pos = getUpwardSpawnPos();
+          createBlockAt(pos.x, pos.y, "photo", cardObj, sanitizeText(file.name, "Фото"), false);
+        }
+      } catch {
+        if (tg?.showPopup) tg.showPopup({ message: "Не удалось вставить фото." });
+      }
+    });
+
+    function renderModalPhotoPreview() {
+      if (editingPhoto) {
+        modalPhotoPreview.innerHTML = `<img src="${editingPhoto}" alt="preview" />`;
+      } else {
+        modalPhotoPreview.textContent = "📷";
+      }
+    }
+
+    document.getElementById("btnLinkMode").addEventListener("click", (e) => {
+      linkMode = !linkMode;
+      linkSourceId = null;
+      dragArrowToWorld = null;
+      e.currentTarget.classList.toggle("active", linkMode);
+      updateStatus();
+      requestDraw();
+    });
+
+    document.getElementById("btnDeleteSelected").addEventListener("click", () => {
+      if (!selectedId) return;
+      const page = getCurrentPage();
+      page.nodes = page.nodes.filter(n => n.id !== selectedId);
+      page.edges = page.edges.filter(ed => ed.from !== selectedId && ed.to !== selectedId);
+      selectedId = page.nodes[0]?.id || null;
+      saveDeviceStore();
+      updateStatus();
+      requestDraw();
+    });
+
+    document.getElementById("btnAutoLayout").addEventListener("click", () => {
+      const page = getCurrentPage();
+      const cx = (stage.clientWidth || 390) / 2;
+      const baseY = Math.max(260, (stage.clientHeight || 520) - 95);
+      page.nodes.forEach((n, idx) => {
+        const col = (idx % 3) - 1;
+        const row = Math.floor(idx / 3);
+        n.x = cx + col * 135;
+        n.y = baseY - row * 125;
+      });
+      view = { x: 0, y: 0, scale: 1 };
+      document.getElementById("btnZoomReset").textContent = "100%";
+      saveDeviceStore();
+      requestDraw();
+    });
+
+    function getCleanGraphData() {
+      const page = getCurrentPage();
+      const cleanNodes = (page.nodes || []).map((node) => {
+        const item = {
+          id: String(node.id),
+          type: String(node.type || "doc"),
+          label: sanitizeText(node.label, "Блок"),
+          x: Math.round(Number(node.x) || 0),
+          y: Math.round(Number(node.y) || 0)
+        };
+        if (node.photo) {
+          item.photo = node.photo;
+        }
+        return item;
+      });
+
+      const cleanEdges = (page.edges || []).map((edge) => ({
+        from: String(edge.from),
+        to: String(edge.to)
+      }));
+
+      return {
+        nodes: cleanNodes,
+        edges: cleanEdges
+      };
+    }
+
+    function sendCleanGraphToBot() {
+      saveDeviceStore();
+      const cleanGraph = getCleanGraphData();
+      const payload = JSON.stringify(cleanGraph);
+
+      if (tg && typeof tg.sendData === "function" && tg.initData) {
+        try {
+          tg.sendData(payload);
+          return;
+        } catch {}
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(JSON.stringify(cleanGraph, null, 2)).catch(() => {});
+      }
+      alert("JSON графа скопирован. Вставь его в чат с ботом — он вернёт файл graph.json.");
+    }
+
+    document.getElementById("btnSendBot").addEventListener("click", sendCleanGraphToBot);
+    document.getElementById("btnExportJson").addEventListener("click", sendCleanGraphToBot);
+
+    document.getElementById("btnImportJson").addEventListener("click", () => {
+      jsonFileInput.value = "";
+      jsonFileInput.click();
+    });
+
+    jsonFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const page = getCurrentPage();
+        if (Array.isArray(data.nodes)) {
+          page.nodes = data.nodes.map(n => ({
+            ...n,
+            label: sanitizeText(n.label, "Блок")
+          }));
+          page.edges = Array.isArray(data.edges) ? data.edges : [];
+          selectedId = page.nodes[0]?.id || null;
+          hydratePageImages(page);
+          saveDeviceStore();
+          updateStatus();
+          requestDraw();
+        }
+      } catch {
+        alert("Некорректный JSON-файл.");
+      }
+    });
+
+    document.getElementById("btnHelp").addEventListener("click", () => {
+      alert("Данные сохраняются на устройстве. Нажми кнопку отправки/скачки — файл graph.json придёт в бот. Переключай страницы кнопками ‹ ›.");
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      requestDraw();
+    });
+
+    document.querySelectorAll(".type-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        editingType = chip.dataset.t;
+        document.querySelectorAll(".type-chip").forEach(c => c.classList.toggle("active", c === chip));
+      });
+    });
+
+    function openEditModal(nodeId) {
+      const node = getCurrentPage().nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      editingNodeId = nodeId;
+      editingType = node.type || "doc";
+      editingPhoto = node.photo || null;
+      editingPhotoRatio = node.photoRatio || 1.25;
+      modalInput.value = sanitizeText(node.label, "Блок");
+      renderModalPhotoPreview();
+      document.querySelectorAll(".type-chip").forEach(c => c.classList.toggle("active", c.dataset.t === editingType));
+      modalBackdrop.classList.add("open");
+      modalInput.focus();
+    }
+
+    document.getElementById("modalCancel").addEventListener("click", () => {
+      editingNodeId = null;
+      modalBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("modalSave").addEventListener("click", () => {
+      const node = getCurrentPage().nodes.find(n => n.id === editingNodeId);
+      if (node) {
+        node.label = sanitizeText(modalInput.value, node.label);
+        node.type = editingType;
+        if (editingPhoto) {
+          node.photo = editingPhoto;
+          node.photoRatio = editingPhotoRatio;
+          getCachedImage(editingPhoto);
+        } else {
+          delete node.photo;
+          delete node.photoRatio;
+        }
+        saveDeviceStore();
+        requestDraw();
+      }
+      editingNodeId = null;
+      modalBackdrop.classList.remove("open");
+    });
+
+    /* --- Генератор досье --- */
+    const dossierBackdrop = document.getElementById("dossierBackdrop");
+    const df = {
+      fio: document.getElementById("dfFio"),
+      status: document.getElementById("dfStatus"),
+      dob: document.getElementById("dfDob"),
+      address: document.getElementById("dfAddress"),
+      passport: document.getElementById("dfPassport"),
+      snils: document.getElementById("dfSnils"),
+      inn: document.getElementById("dfInn"),
+      tg: document.getElementById("dfTg"),
+      phone: document.getElementById("dfPhone"),
+      facts: document.getElementById("dfFacts")
+    };
+
+    document.getElementById("btnOpenDossier").addEventListener("click", () => {
+      renderDossierSheet();
+      dossierBackdrop.classList.add("open");
+    });
+
+    document.getElementById("btnCloseDossier").addEventListener("click", () => {
+      dossierBackdrop.classList.remove("open");
+    });
+
+    dossierBackdrop.addEventListener("click", (e) => {
+      if (e.target === dossierBackdrop) dossierBackdrop.classList.remove("open");
+    });
+
+    document.querySelectorAll(".d-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.dtab;
+        document.querySelectorAll(".d-tab").forEach(t => t.classList.toggle("active", t === tab));
+        document.querySelectorAll(".d-panel").forEach(p => p.classList.toggle("active", p.id === target));
+      });
+    });
+
+    function renderDossierPhoto() {
+      const box = document.getElementById("dPhotoBox");
+      const av = document.getElementById("doutAvatar");
+      if (dossierPhoto) {
+        box.innerHTML = `<img src="${dossierPhoto}" alt="photo" />`;
+        av.src = dossierPhoto;
+        av.classList.add("visible");
+      } else {
+        box.textContent = "📷";
+        av.removeAttribute("src");
+        av.classList.remove("visible");
+      }
+    }
+
+    document.getElementById("btnPickDossierPhoto").addEventListener("click", () => {
+      filePickTarget = "dossier";
+      fileInput.value = "";
+      fileInput.click();
+    });
+
+    document.getElementById("btnClearDossierPhoto").addEventListener("click", () => {
+      dossierPhoto = "";
+      renderDossierPhoto();
+      renderDossierSheet();
+    });
+
+    function fmtDob(v) {
+      if (!v) return "—";
+      const p = v.split("-");
+      return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : v;
+    }
+
+    function parseFactLines(t) {
+      return (t || "").split(/\r?\n/).map(s => s.replace(/^[\s•\-*—–]+/, "").trim()).filter(Boolean);
+    }
+
+    function renderDossierSheet() {
+      const fio = df.fio.value.trim() || "Не заполнено";
+      document.getElementById("doutFio").textContent = `ДОСЬЕ: ${fio}`;
+      document.getElementById("doutDate").textContent = new Date().toLocaleString("ru-RU");
+      document.getElementById("doutStatus").textContent = df.status.value;
+      document.getElementById("doutDob").textContent = fmtDob(df.dob.value);
+      document.getElementById("doutPhone").textContent = df.phone.value.trim() || "—";
+      document.getElementById("doutTg").textContent = df.tg.value.trim() || "—";
+      document.getElementById("doutInn").textContent = df.inn.value.trim() || "—";
+      document.getElementById("doutSnils").textContent = df.snils.value.trim() || "—";
+      document.getElementById("doutPassport").textContent = df.passport.value.trim() || "—";
+      document.getElementById("doutAddress").textContent = df.address.value.trim() || "—";
+
+      const ul = document.getElementById("doutFacts");
+      ul.innerHTML = "";
+      const items = parseFactLines(df.facts.value);
+      for (const line of (items.length ? items : ["Факты не добавлены."])) {
         const li = document.createElement("li");
         li.textContent = line;
-        outNotesEl.appendChild(li);
+        ul.appendChild(li);
       }
     }
 
-    function buildTextExport() {
-      const lines = parseLines(fields.notes.value);
-      const facts = (lines.length ? lines : ["Сведения не добавлены."])
-        .map((l) => `• ${l}`)
-        .join("\n");
-
+    function buildDossierText() {
+      const items = parseFactLines(df.facts.value);
+      const facts = (items.length ? items : ["Факты не добавлены."]).map(x => `• ${x}`).join("\n");
       return [
         "🗂 ДОСЬЕ",
         "━━━━━━━━━━━━━━━",
-        `ФИО: ${fields.fio.value.trim() || "—"}`,
-        `Статус: ${fields.status.value}`,
-        `ДР: ${formatDob(fields.dob.value)}`,
-        `Адрес: ${fields.address.value.trim() || "—"}`,
-        `Паспорт: ${fields.passport.value.trim() || "—"}`,
-        `СНИЛС: ${fields.snils.value.trim() || "—"}`,
-        `ИНН: ${fields.inn.value.trim() || "—"}`,
-        `Telegram: ${fields.tg.value.trim() || "—"}`,
-        `Номер: ${fields.phone.value.trim() || "—"}`,
-        `Фото: ${photoDataUrl ? "Прикреплено" : "Нет"}`,
+        `ФИО: ${df.fio.value.trim() || "—"}`,
+        `Статус: ${df.status.value}`,
+        `ДР: ${fmtDob(df.dob.value)}`,
+        `Адрес: ${df.address.value.trim() || "—"}`,
+        `Паспорт: ${df.passport.value.trim() || "—"}`,
+        `СНИЛС: ${df.snils.value.trim() || "—"}`,
+        `ИНН: ${df.inn.value.trim() || "—"}`,
+        `Telegram: ${df.tg.value.trim() || "—"}`,
+        `Номер: ${df.phone.value.trim() || "—"}`,
+        `Фото: ${dossierPhoto ? "Прикреплено" : "Нет"}`,
         "━━━━━━━━━━━━━━━",
-        "Сведения и факты:",
-        facts,
+        "Факты:",
+        facts
       ].join("\n");
     }
 
-    function esc(str) {
-      return String(str).replace(/[&<>"']/g, (m) =>
-        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])
-      );
+    function escHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    function buildHtmlExport() {
-      const fioVal = fields.fio.value.trim() || "Не заполнено";
-      const lines = parseLines(fields.notes.value);
-      const lis = (lines.length ? lines : ["Сведения не добавлены."])
-        .map((l) => `      <li>${esc(l)}</li>`)
-        .join("\n");
-
-      const avatarBlock = photoDataUrl
-        ? `<img src="${photoDataUrl}" alt="Фото" style="width:88px;height:88px;object-fit:cover;border-radius:16px;border:1px solid rgba(139,92,246,0.5);" />`
-        : "";
-
-      return `<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Досье — ${esc(fioVal)}</title>
-  <style>
-    body { margin:0; padding:18px; background:#120f1d; color:#f3f0ff; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    .box { max-width:780px; margin:0 auto; background:#1b162b; border:1px solid #382f57; border-radius:20px; padding:18px; }
-    .top { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid #382f57; padding-bottom:14px; margin-bottom:14px; }
-    .head-left { display:flex; gap:12px; align-items:center; }
-    h1 { margin:0; font-size:20px; }
-    .sub { color:#a69ec4; font-size:12px; margin-top:4px; }
-    .tag { background:rgba(139,92,246,0.18); color:#e9d5ff; border:1px solid rgba(139,92,246,0.4); padding:4px 10px; border-radius:10px; font-size:11px; font-weight:700; height:fit-content; }
-    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
-    .cell { background:#241e38; border:1px solid #382f57; border-radius:14px; padding:9px 12px; }
-    .lbl { font-size:11px; color:#a69ec4; }
-    .val { font-size:13px; margin-top:2px; word-break:break-word; }
-    ul { margin:0; padding-left:18px; display:grid; gap:6px; font-size:13px; }
-  </style>
-</head>
-<body>
-  <div class="box">
-    <div class="top">
-      <div class="head-left">
-        ${avatarBlock}
-        <div>
-          <h1>ДОСЬЕ: ${esc(fioVal)}</h1>
-          <div class="sub">Сформировано: ${esc(new Date().toLocaleString("ru-RU"))}</div>
-        </div>
-      </div>
-      <span class="tag">${esc(fields.status.value)}</span>
-    </div>
-    <div class="grid">
-      <div class="cell"><div class="lbl">ДР</div><div class="val">${esc(formatDob(fields.dob.value))}</div></div>
-      <div class="cell"><div class="lbl">Номер</div><div class="val">${esc(fields.phone.value.trim() || "—")}</div></div>
-      <div class="cell"><div class="lbl">Telegram</div><div class="val">${esc(fields.tg.value.trim() || "—")}</div></div>
-      <div class="cell"><div class="lbl">ИНН</div><div class="val">${esc(fields.inn.value.trim() || "—")}</div></div>
-      <div class="cell"><div class="lbl">СНИЛС</div><div class="val">${esc(fields.snils.value.trim() || "—")}</div></div>
-      <div class="cell"><div class="lbl">Паспорт</div><div class="val">${esc(fields.passport.value.trim() || "—")}</div></div>
-      <div class="cell" style="grid-column:1/-1;"><div class="lbl">Адрес</div><div class="val">${esc(fields.address.value.trim() || "—")}</div></div>
-    </div>
-    <div class="cell">
-      <div class="lbl" style="color:#d8b4fe; font-weight:700; margin-bottom:6px;">Сведения и факты</div>
-      <ul>
-${lis}
-      </ul>
-    </div>
-  </div>
-</body>
-</html>`;
+    function buildDossierHtml() {
+      const fio = df.fio.value.trim() || "Не заполнено";
+      const lis = (parseFactLines(df.facts.value).length ? parseFactLines(df.facts.value) : ["Факты не добавлены."])
+        .map(x => `<li>${escHtml(x)}</li>`).join("");
+      const imgTag = dossierPhoto ? `<img src="${dossierPhoto}" style="width:76px;height:76px;border-radius:14px;object-fit:cover;border:1px solid #c084fc;" />` : "";
+      return `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8" /><title>Досье — ${escHtml(fio)}</title><style>body{margin:0;padding:18px;background:#120d21;color:#f5f3ff;font-family:sans-serif}.box{max-width:740px;margin:0 auto;background:#1c1532;border:1px solid #4c3575;border-radius:18px;padding:16px}.top{display:flex;gap:12px;align-items:center;border-bottom:1px solid #4c3575;padding-bottom:12px;margin-bottom:12px}.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.c{background:#120d21;border:1px solid #382759;border-radius:12px;padding:8px 10px;font-size:13px}.l{font-size:11px;color:#b7aed4}</style></head><body><div class="box"><div class="top">${imgTag}<div><h2 style="margin:0;">ДОСЬЕ: ${escHtml(fio)}</h2><div style="font-size:12px;color:#b7aed4;">${escHtml(df.status.value)} · ${escHtml(new Date().toLocaleString("ru-RU"))}</div></div></div><div class="g"><div class="c"><div class="l">ДР</div>${escHtml(fmtDob(df.dob.value))}</div><div class="c"><div class="l">Номер</div>${escHtml(df.phone.value.trim() || "—")}</div><div class="c"><div class="l">Telegram</div>${escHtml(df.tg.value.trim() || "—")}</div><div class="c"><div class="l">ИНН</div>${escHtml(df.inn.value.trim() || "—")}</div><div class="c"><div class="l">СНИЛС</div>${escHtml(df.snils.value.trim() || "—")}</div><div class="c"><div class="l">Паспорт</div>${escHtml(df.passport.value.trim() || "—")}</div><div class="c" style="grid-column:1/-1"><div class="l">Адрес</div>${escHtml(df.address.value.trim() || "—")}</div></div><div class="c"><div class="l">Факты</div><ul style="margin:4px 0 0;padding-left:18px;">${lis}</ul></div></div></body></html>`;
     }
 
-    function triggerDownload(content, filename, mime) {
+    function downloadFile(content, name, mime) {
       const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = name;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    document.getElementById("buildBtn").addEventListener("click", () => {
-      renderSheet();
-      statusLineEl.textContent = "Досье сформировано.";
+    document.getElementById("btnBuildDossier").addEventListener("click", () => {
+      renderDossierSheet();
+      document.getElementById("dStatus").textContent = "Досье сформировано.";
     });
 
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      Object.values(fields).forEach((el) => {
+    document.getElementById("btnResetDossier").addEventListener("click", () => {
+      Object.values(df).forEach(el => {
         if (el.tagName === "SELECT") el.selectedIndex = 0;
         else el.value = "";
       });
-      photoInputEl.value = "";
-      setPhoto("");
-      renderSheet();
-      statusLineEl.textContent = "Поля очищены.";
+      dossierPhoto = "";
+      renderDossierPhoto();
+      renderDossierSheet();
+      document.getElementById("dStatus").textContent = "Очищено.";
     });
 
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      renderSheet();
+    document.getElementById("btnCopyDossier").addEventListener("click", async () => {
+      renderDossierSheet();
       try {
-        await navigator.clipboard.writeText(buildTextExport());
-        statusLineEl.textContent = "Текст досье скопирован.";
+        await navigator.clipboard.writeText(buildDossierText());
+        document.getElementById("dStatus").textContent = "Скопировано.";
       } catch {
-        statusLineEl.textContent = "Автокопирование недоступно — скопируй текст вручную.";
+        document.getElementById("dStatus").textContent = "Скопируй текст вручную.";
       }
     });
 
-    document.getElementById("saveHtmlBtn").addEventListener("click", () => {
-      renderSheet();
-      triggerDownload(buildHtmlExport(), "dossier.html", "text/html;charset=utf-8");
-      statusLineEl.textContent = "Файл dossier.html сохранён.";
+    document.getElementById("btnHtmlDossier").addEventListener("click", () => {
+      renderDossierSheet();
+      downloadFile(buildDossierHtml(), "dossier.html", "text/html;charset=utf-8");
+      document.getElementById("dStatus").textContent = "Скачан dossier.html.";
     });
 
-    document.getElementById("saveTxtBtn").addEventListener("click", () => {
-      renderSheet();
-      triggerDownload(buildTextExport(), "dossier.txt", "text/plain;charset=utf-8");
-      statusLineEl.textContent = "Файл dossier.txt сохранён.";
+    document.getElementById("btnTxtDossier").addEventListener("click", () => {
+      renderDossierSheet();
+      downloadFile(buildDossierText(), "dossier.txt", "text/plain;charset=utf-8");
+      document.getElementById("dStatus").textContent = "Скачан dossier.txt.";
     });
 
-    sendBotBtn.addEventListener("click", () => {
-      renderSheet();
-      if (tgApp) tgApp.sendData(buildTextExport());
+    document.getElementById("btnSendDossierBot").addEventListener("click", () => {
+      renderDossierSheet();
+      const txt = buildDossierText();
+      if (tg && typeof tg.sendData === "function" && tg.initData) {
+        try {
+          tg.sendData(txt);
+          return;
+        } catch {}
+      }
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      document.getElementById("dStatus").textContent = "Текст скопирован для отправки в бот.";
     });
 
-    renderSheet();
+    renderDossierSheet();
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    updateStatus();
+    loop();
   </script>
 </body>
 </html>
